@@ -1,0 +1,43 @@
+// 测试页面资源：仅供 page_test.rc 使用
+#include "..\resource.h"
+#include "afxres.h"
+
+LANGUAGE LANG_CHINESE, SUBLANG_CHINESE_SIMPLIFIED
+#pragma code_page(936)
+
+IDI_ICON1               ICON                    "..\\res\\drag.ico"
+IDI_ICON2               ICON                    "..\\res\\drag2.ico"
+IDC_CURSOR1             CURSOR                  "..\\res\\eye.cur"
+
+IDD_PAGE_TEST DIALOGEX 0, 0, 792, 421
+STYLE DS_SETFONT | DS_CONTROL | WS_CHILD
+FONT 9, "微软雅黑", 400, 0, 0x86
+BEGIN
+    LTEXT           "模型:",IDC_LBL_TEST_MODEL,49,10,18,10
+    COMBOBOX        IDC_COMBO_TEST_MODEL,68,8,300,120,CBS_DROPDOWN | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "输入尺寸:",IDC_LBL_TEST_IMGSZ,380,10,44,10
+    EDITTEXT        IDC_EDIT_TEST_IMGSZ,428,8,50,13,ES_NUMBER
+    PUSHBUTTON      "打开",IDC_BTN_TEST_OPEN,486,8,48,16
+    PUSHBUTTON      "刷新",IDC_BTN_TEST_REFRESH,540,8,48,16
+    LTEXT           "窗口句柄:",IDC_LBL_TEST_HANDLE,52,28,31,10
+    EDITTEXT        IDC_EDIT_TEST_HANDLE,84,26,90,13,ES_AUTOHSCROLL
+    PUSHBUTTON      "检测",IDC_BTN_TEST_DETECT,184,30,64,18
+    PUSHBUTTON      "图片验证",IDC_BTN_TEST_IMAGE,248,30,64,18
+    LTEXT           "置信度:",IDC_LBL_TEST_CONF,378,34,38,10
+    EDITTEXT        IDC_EDIT_TEST_CONF,420,32,42,13
+    LTEXT           "IOU:",IDC_LBL_TEST_IOU,470,34,24,10
+    EDITTEXT        IDC_EDIT_TEST_IOU,498,32,42,13
+    RTEXT           "自适应",IDC_STATIC_TEST_ZOOM,671,35,44,10
+    LTEXT           "",IDC_PREVIEW_TEST,8,54,776,350,SS_NOTIFY | SS_SUNKEN | NOT WS_GROUP
+    LTEXT           "就绪",IDC_STATIC_TEST_STATUS,8,410,776,10
+    ICON            IDI_ICON1,IDC_FINDER_TEST,15,13,18,15
+END
+
+IDD_PAGE_TEST AFX_DIALOG_LAYOUT
+BEGIN
+    0
+END
+
+#ifndef APSTUDIO_INVOKED
+#include "afxres.rc"
+#endif

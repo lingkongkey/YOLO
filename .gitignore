@@ -1,0 +1,39 @@
+# Visual Studio
+.vs/
+*.suo
+*.user
+*.VC.db
+*.VC.opendb
+
+# 编译产物
+[Dd]ebug/
+[Rr]elease/
+x64/
+[Ww]in32/
+ipch/
+*.aps
+*.tlog
+*.obj
+*.pch
+*.pdb
+*.idb
+*.ilk
+*.res
+*.exe
+*.dll
+*.exp
+*.iobj
+*.ipdb
+*.lastbuildstate
+*.log
+
+# OpenCV / NCNN 预编译库（体积大，不入库）
+**/opencv_world*.lib
+**/ncnn.lib
+
+# 本地上传缓存
+.uploads/
+
+# 旧工程独立仓库，不纳入本仓库
+YOLO_Tool/
+/diag_*.ps1

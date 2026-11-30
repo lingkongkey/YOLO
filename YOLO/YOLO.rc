@@ -1,0 +1,219 @@
+// Microsoft Visual C++ generated resource script.
+//
+#include "resource.h"
+
+#define APSTUDIO_READONLY_SYMBOLS
+/////////////////////////////////////////////////////////////////////////////
+//
+// Generated from the TEXTINCLUDE 2 resource.
+//
+#include "targetver.h"
+
+#include "afxres.h"
+#include "verrsrc.h"
+
+/////////////////////////////////////////////////////////////////////////////
+#undef APSTUDIO_READONLY_SYMBOLS
+
+/////////////////////////////////////////////////////////////////////////////
+// 中文(简体，中国) resources
+
+#if !defined(AFX_RESOURCE_DLL) || defined(AFX_TARG_CHS)
+LANGUAGE LANG_CHINESE, SUBLANG_CHINESE_SIMPLIFIED
+#pragma code_page(936)
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// Menu
+//
+
+IDR_MAINFRAME MENU
+BEGIN
+    POPUP "&文件"
+    BEGIN
+        MENUITEM "&退出",                         ID_APP_EXIT
+    END
+    MENUITEM "&截图",                         IDM_CAPTURE
+    MENUITEM "&标注",                         IDM_ANNOTATE
+    MENUITEM "&训练",                         IDM_TRAIN
+    MENUITEM "&测试",                         IDM_TEST
+    POPUP "&帮助"
+    BEGIN
+        MENUITEM "&关于 YOLO综合工具",                ID_APP_ABOUT
+    END
+END
+
+
+#ifdef APSTUDIO_INVOKED
+/////////////////////////////////////////////////////////////////////////////
+//
+// TEXTINCLUDE
+//
+
+1 TEXTINCLUDE 
+BEGIN
+    "resource.h\0"
+END
+
+2 TEXTINCLUDE 
+BEGIN
+    "#include ""targetver.h""\r\n"
+    "\r\n"
+    "#include ""afxres.h""\r\n"
+    "#include ""verrsrc.h""\r\n"
+    "\0"
+END
+
+3 TEXTINCLUDE 
+BEGIN
+    "\r\n"
+    "\0"
+END
+
+#endif    // APSTUDIO_INVOKED
+
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// Icon
+//
+
+// Icon with lowest ID value placed first to ensure application icon
+// remains consistent on all systems.
+IDR_MAINFRAME           ICON                    "res\\lwsoftexe.ico"
+
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// Dialog
+//
+
+IDD_YOLO_TOOL_DIALOG DIALOGEX 0, 0, 795, 421
+STYLE DS_SETFONT | WS_MINIMIZEBOX | WS_MAXIMIZEBOX | WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_THICKFRAME
+EXSTYLE WS_EX_APPWINDOW
+CAPTION "YOLO 综合工具"
+MENU IDR_MAINFRAME
+FONT 9, "微软雅黑", 400, 0, 0x86
+BEGIN
+END
+
+IDD_ABOUTBOX DIALOGEX 0, 0, 240, 112
+STYLE DS_SETFONT | DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "关于 YOLO 综合工具"
+FONT 9, "微软雅黑", 400, 0, 0x86
+BEGIN
+    ICON            IDR_MAINFRAME,-1,16,16,20,20
+    LTEXT           "YOLO 综合工具",-1,52,18,170,12
+    LTEXT           "版本 1.0.0.0",-1,52,34,170,10
+    LTEXT           "截图 / 标注 / 训练 / 测试",-1,52,50,170,10
+    LTEXT           "Copyright (C) 2026",-1,52,64,170,10
+    DEFPUSHBUTTON   "确定",IDOK,90,84,60,18
+END
+
+IDD_CLOSE_CHOICE DIALOGEX 0, 0, 240, 116
+STYLE DS_SETFONT | DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "关闭 YOLO 综合工具"
+FONT 9, "微软雅黑", 400, 0, 0x86
+BEGIN
+    LTEXT           "请选择关闭方式：",-1,14,12,212,12
+    LTEXT           "最小化到托盘后程序会在后台继续运行，可随时通过托盘图标还原。",-1,14,30,212,22
+    DEFPUSHBUTTON   "最小化到托盘",IDC_CLOSE_TRAY,18,64,82,20
+    PUSHBUTTON      "退出程序",IDC_CLOSE_EXIT,106,64,66,20
+    PUSHBUTTON      "取消",IDCANCEL,176,64,48,20
+    CONTROL         "记住我的选择，不再询问",IDC_CLOSE_NOASK,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,14,94,160,12
+END
+
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// Version
+//
+
+VS_VERSION_INFO VERSIONINFO
+ FILEVERSION 1,0,0,0
+ PRODUCTVERSION 1,0,0,0
+ FILEFLAGSMASK 0x3fL
+#ifdef _DEBUG
+ FILEFLAGS 0x1L
+#else
+ FILEFLAGS 0x0L
+#endif
+ FILEOS 0x40004L
+ FILETYPE 0x1L
+ FILESUBTYPE 0x0L
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "080404B0"
+        BEGIN
+            VALUE "CompanyName", "lwsoft"
+            VALUE "FileDescription", "YOLO 综合工具"
+            VALUE "FileVersion", "1.0.0.0"
+            VALUE "InternalName", "YOLO综合工具.exe"
+            VALUE "OriginalFilename", "YOLO综合工具.exe"
+            VALUE "ProductName", "YOLO 综合工具"
+            VALUE "ProductVersion", "1.0.0.0"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x804, 1200
+    END
+END
+
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// DESIGNINFO
+//
+
+#ifdef APSTUDIO_INVOKED
+GUIDELINES DESIGNINFO
+BEGIN
+    IDD_YOLO_TOOL_DIALOG, DIALOG
+    BEGIN
+        RIGHTMARGIN, 600
+        BOTTOMMARGIN, 420
+    END
+
+    IDD_ABOUTBOX, DIALOG
+    BEGIN
+    END
+
+    IDD_CLOSE_CHOICE, DIALOG
+    BEGIN
+    END
+END
+#endif    // APSTUDIO_INVOKED
+
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// AFX_DIALOG_LAYOUT
+//
+
+IDD_YOLO_TOOL_DIALOG AFX_DIALOG_LAYOUT
+BEGIN
+    0
+END
+
+IDD_ABOUTBOX AFX_DIALOG_LAYOUT
+BEGIN
+    0
+END
+
+#endif    // 中文(简体，中国) resources
+/////////////////////////////////////////////////////////////////////////////
+
+
+
+#ifndef APSTUDIO_INVOKED
+/////////////////////////////////////////////////////////////////////////////
+//
+// Generated from the TEXTINCLUDE 3 resource.
+//
+
+
+/////////////////////////////////////////////////////////////////////////////
+#endif    // not APSTUDIO_INVOKED
+
