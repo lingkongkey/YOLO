@@ -35,6 +35,8 @@ YOLO/
   page_train/               训练页面 DLL
   page_test/                验证页面 DLL
   PageDll/                  页面与 exe 的桥接层
+  scripts/                  自写 Python 脚本源码（绿色包 scripts 的源文件）
+  Get-GreenEnv.ps1          绿色运行包拉取脚本，见 4.2
   c++/
     include/                ncnn、OpenCV 头文件（已随仓库提供）
     lib/x64/                需自行放入 ncnn.lib、opencv_world4140.lib
@@ -63,14 +65,44 @@ YOLO/c++/lib/x64/opencv_world4140.lib
 - 这两个库会被**静态链接**进 `page_test.dll`，运行时不需要 ncnn / OpenCV 的 DLL。
 - zlib 静态库已随仓库提供，无需额外准备。
 
-### 4.2 准备绿色运行包（训练 / 导出 / 验证需要，纯编译可跳过）
+### 4.2 获取绿色运行包（训练 / 导出 / 验证需要，纯编译可跳过）
 
-构建完成后，将绿色包放到 exe 的 `tools` 目录：
+绿色包体积较大（**YOLO_CPU 约 1.26 GB，YOLO_GPU 约 6.4 GB**），不纳入 git 仓库，需要单独获取并部署到 exe 的 `tools` 目录：
 
 ```
 YOLO/x64/Release/tools/YOLO_CPU/     含 python.exe、scripts/export_model.py 等
 YOLO/x64/Release/tools/YOLO_GPU/     GPU 训练环境（可选）
 ```
+
+获取方式（三选一）：
+
+**① 脚本自动拉取（推荐）**
+
+仓库提供 `YOLO/Get-GreenEnv.ps1`，自动下载、解压并校验，PowerShell 5.1 直接运行：
+
+```powershell
+# CPU 包（必需）
+.\YOLO\Get-GreenEnv.ps1 -Package CPU -Url "https://你的下载地址/YOLO_CPU.zip"
+
+# GPU 包（可选，仅 GPU 训练需要）
+.\YOLO\Get-GreenEnv.ps1 -Package GPU -Url "https://你的下载地址/YOLO_GPU.zip"
+
+# 已提前下载好 zip 时，直接解压部署
+.\YOLO\Get-GreenEnv.ps1 -Package CPU -ArchivePath "D:\download\YOLO_CPU.zip"
+```
+
+- 下载使用 curl 断点续传，中断后重复执行同一命令即可继续。
+- 目标目录已存在有效绿色包时会跳过，加 `-Force` 可强制重新部署。
+- 发布绿色包后，把地址填入脚本内的 `$Packages['CPU'].Url` / `$Packages['GPU'].Url`，之后只需 `.\YOLO\Get-GreenEnv.ps1 -Package All`。
+- 压缩包结构两种均可：顶层为 `YOLO_CPU/` 目录，或根目录直接是 `python/`、`scripts/`、`models/`。
+
+**② 手动下载解压**
+
+将 zip 解压后，把 `YOLO_CPU`（及可选 `YOLO_GPU`）目录放到 `YOLO/x64/Release/tools/`，确保存在 `python/python.exe` 和 `scripts/train.py`。
+
+**③ 直接拷贝现成环境**
+
+从已有安装目录复制 `YOLO_CPU`、`YOLO_GPU` 到上述位置即可。
 
 程序查找顺序为 `<exe>\tools\YOLO_CPU` → `<exe>\YOLO_CPU`，旧布局仍兼容。
 
