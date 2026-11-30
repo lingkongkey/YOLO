@@ -27,6 +27,11 @@ ipch/
 *.lastbuildstate
 *.log
 
+# Python 临时文件
+__pycache__/
+*.pyc
+*.pyo
+
 # 本地上传缓存
 .uploads/
 
