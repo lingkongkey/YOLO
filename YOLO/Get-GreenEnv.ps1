@@ -20,6 +20,9 @@
 
 .EXAMPLE
     .\Get-GreenEnv.ps1 -Package All        # 使用脚本内置的默认下载地址
+
+.EXAMPLE
+    .\Get-GreenEnv.ps1 -SyncScripts        # 只从 GitHub 仓库同步自写 Python 脚本
 #>
 [CmdletBinding()]
 param(
@@ -36,7 +39,14 @@ param(
     [string]$DestDir = '',
 
     # 已存在有效绿色包时也强制重新部署
-    [switch]$Force
+    [switch]$Force,
+
+    # 从 GitHub 开源仓库同步自写 Python 脚本到绿色包 scripts（不下载第三方环境）
+    [switch]$SyncScripts,
+
+    # 脚本来源仓库与分支，fork 后可改
+    [string]$Repo = 'lingkongkey/YOLO',
+    [string]$Branch = 'main'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -54,6 +64,51 @@ $Packages = @{
 function Test-GreenEnv([string]$Path) {
     return (Test-Path (Join-Path $Path 'python\python.exe')) -and
            (Test-Path (Join-Path $Path 'scripts\train.py'))
+}
+
+function Sync-Scripts {
+    $dest = Join-Path $DestDir 'YOLO_CPU\scripts'
+    if (-not (Test-Path $dest)) {
+        throw "脚本目录不存在：$dest，请先部署 CPU 绿色包。"
+    }
+
+    [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+    $rawBase = "https://raw.githubusercontent.com/$Repo/$Branch/YOLO/scripts"
+    $files = $null
+
+    # 优先用 GitHub API 列出 scripts 下的全部 .py，仓库新增脚本也能自动同步
+    try {
+        $api  = "https://api.github.com/repos/$Repo/contents/YOLO/scripts?ref=$Branch"
+        $resp = Invoke-RestMethod -Uri $api -Headers @{ 'User-Agent' = 'YOLO-Get-GreenEnv' } -TimeoutSec 30
+        $files = @($resp) | Where-Object { $_.name -like '*.py' } |
+                 ForEach-Object { @{ Name = $_.name; Url = $_.download_url } }
+    }
+    catch {
+        Write-Warning "获取脚本清单失败，改用内置清单：$($_.Exception.Message)"
+    }
+
+    if (-not $files) {
+        $names = @('ai_annotate.py', 'auto_annotate.py', 'export_model.py', 'export_ncnn.py',
+                   'infer_ui.py', 'keyolo_tar.py', 'pack_dataset.py', 'screenshot.py',
+                   'tar_dataset.py', 'test.py', 'train.py')
+        $files = $names | ForEach-Object { @{ Name = $_; Url = "$rawBase/$_" } }
+    }
+
+    foreach ($f in $files) {
+        $ok = $false
+        for ($i = 1; $i -le 4 -and -not $ok; $i++) {
+            & curl.exe -L -fsS --connect-timeout 30 -o (Join-Path $dest $f.Name) $f.Url
+            if ($LASTEXITCODE -eq 0) { $ok = $true; break }
+            Start-Sleep -Seconds 2
+        }
+        if (-not $ok) { throw "脚本下载失败：$($f.Name)" }
+        Write-Host "[脚本] $($f.Name)"
+    }
+
+    # 清掉旧字节码缓存，确保下次运行使用新脚本
+    $cache = Join-Path $dest '__pycache__'
+    if (Test-Path $cache) { Remove-Item $cache -Recurse -Force }
+    Write-Host "[完成] 自写脚本已同步到 $dest"
 }
 
 function Install-GreenPackage([string]$Name) {
@@ -110,6 +165,14 @@ function Install-GreenPackage([string]$Name) {
     Write-Host "[完成] $Name 绿色包已部署到 $target"
 }
 
+# 只给 -SyncScripts 时不同步绿色包，仅更新自写脚本
+if ($SyncScripts -and -not $PSBoundParameters.ContainsKey('Package')) {
+    Sync-Scripts
+    Write-Host '全部完成。'
+    return
+}
+
 $names = if ($Package -eq 'All') { @('CPU', 'GPU') } else { @($Package) }
 foreach ($n in $names) { Install-GreenPackage $n }
+if ($SyncScripts) { Sync-Scripts }
 Write-Host '全部完成。'

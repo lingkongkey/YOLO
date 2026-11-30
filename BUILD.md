@@ -89,7 +89,12 @@ YOLO/x64/Release/tools/YOLO_GPU/     GPU 训练环境（可选）
 
 # 已提前下载好 zip 时，直接解压部署
 .\YOLO\Get-GreenEnv.ps1 -Package CPU -ArchivePath "D:\download\YOLO_CPU.zip"
+
+# 只从 GitHub 仓库更新自写 Python 脚本，不下载第三方环境
+.\YOLO\Get-GreenEnv.ps1 -SyncScripts
 ```
+
+- `-SyncScripts` 会从 `lingkongkey/YOLO` 的 `main` 分支拉取 `YOLO/scripts` 下全部 `.py`，覆盖到 `tools/YOLO_CPU/scripts` 并清理 `__pycache__`；fork 后可用 `-Repo`、` -Branch` 改来源。
 
 - 下载使用 curl 断点续传，中断后重复执行同一命令即可继续。
 - 目标目录已存在有效绿色包时会跳过，加 `-Force` 可强制重新部署。
