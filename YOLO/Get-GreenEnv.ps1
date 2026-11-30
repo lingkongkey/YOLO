@@ -66,6 +66,21 @@ function Test-GreenEnv([string]$Path) {
            (Test-Path (Join-Path $Path 'scripts\train.py'))
 }
 
+function Resolve-PackageUrlFromRelease([string]$AssetName) {
+    # 从开源仓库最新 Release 中查找绿色包资产，例如 YOLO_CPU.zip
+    try {
+        [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+        $api  = "https://api.github.com/repos/$Repo/releases/latest"
+        $rel  = Invoke-RestMethod -Uri $api -Headers @{ 'User-Agent' = 'YOLO-Get-GreenEnv' } -TimeoutSec 30
+        $item = @($rel.assets) | Where-Object { $_.name -eq $AssetName } | Select-Object -First 1
+        if ($null -ne $item) { return $item.browser_download_url }
+    }
+    catch {
+        Write-Warning "读取 $Repo 最新 Release 失败：$($_.Exception.Message)"
+    }
+    return ''
+}
+
 function Sync-Scripts {
     $dest = Join-Path $DestDir 'YOLO_CPU\scripts'
     if (-not (Test-Path $dest)) {
@@ -125,7 +140,12 @@ function Install-GreenPackage([string]$Name) {
         $u = $Url
         if ([string]::IsNullOrWhiteSpace($u)) { $u = $info.Url }
         if ([string]::IsNullOrWhiteSpace($u)) {
-            throw "未配置 $Name 绿色包下载地址。请用 -Url 指定，或在脚本 `$Packages['$Name'].Url 中填默认地址。"
+            $assetName = $info.Dir + '.zip'
+            Write-Host "[查找] $Repo 最新 Release 中的 $assetName"
+            $u = Resolve-PackageUrlFromRelease $assetName
+        }
+        if ([string]::IsNullOrWhiteSpace($u)) {
+            throw "未找到 $Name 绿色包下载地址：脚本未配置，且 $Repo 最新 Release 中没有 $($info.Dir).zip。请先把绿色包 zip 上传到该仓库 Release，或用 -Url / -ArchivePath 指定。"
         }
 
         $zip = Join-Path $env:TEMP ($info.Dir + '.zip')

@@ -67,7 +67,9 @@ YOLO/c++/lib/x64/opencv_world4140.lib
 
 ### 4.2 获取绿色运行包（训练 / 导出 / 验证需要，纯编译可跳过）
 
-绿色包体积较大（**YOLO_CPU 约 1.26 GB，YOLO_GPU 约 6.4 GB**），不纳入 git 仓库，需要单独获取并部署到 exe 的 `tools` 目录：
+绿色包体积较大（**YOLO_CPU 约 1.26 GB，YOLO_GPU 约 6.4 GB**），不纳入 git 仓库，需要单独获取并部署到 exe 的 `tools` 目录。
+
+> 注意：绿色包**不在源码仓库中**，脚本里也没有预先写死的有效地址。要直接拉取，必须先把绿色包 zip 发布到仓库 Release（见本节末尾“发布绿色包”），或者用 `-Url` / `-ArchivePath` 提供压缩包。
 
 ```
 YOLO/x64/Release/tools/YOLO_CPU/     含 python.exe、scripts/export_model.py 等
@@ -81,7 +83,10 @@ YOLO/x64/Release/tools/YOLO_GPU/     GPU 训练环境（可选）
 仓库提供 `YOLO/Get-GreenEnv.ps1`，自动下载、解压并校验，PowerShell 5.1 直接运行：
 
 ```powershell
-# CPU 包（必需）
+# Release 已上传 YOLO_CPU.zip 时，自动从 lingkongkey/YOLO 最新 Release 解析地址并下载
+.\YOLO\Get-GreenEnv.ps1 -Package CPU
+
+# 也可以显式指定下载地址
 .\YOLO\Get-GreenEnv.ps1 -Package CPU -Url "https://你的下载地址/YOLO_CPU.zip"
 
 # GPU 包（可选，仅 GPU 训练需要）
@@ -98,7 +103,7 @@ YOLO/x64/Release/tools/YOLO_GPU/     GPU 训练环境（可选）
 
 - 下载使用 curl 断点续传，中断后重复执行同一命令即可继续。
 - 目标目录已存在有效绿色包时会跳过，加 `-Force` 可强制重新部署。
-- 发布绿色包后，把地址填入脚本内的 `$Packages['CPU'].Url` / `$Packages['GPU'].Url`，之后只需 `.\YOLO\Get-GreenEnv.ps1 -Package All`。
+- 未指定 `-Url` 时，脚本自动查询 `lingkongkey/YOLO` 最新 Release 中名为 `YOLO_CPU.zip` / `YOLO_GPU.zip` 的资产并下载；也可以在脚本内 `$Packages['CPU'].Url` / `$Packages['GPU'].Url` 写死默认地址。
 - 压缩包结构两种均可：顶层为 `YOLO_CPU/` 目录，或根目录直接是 `python/`、`scripts/`、`models/`。
 
 **② 手动下载解压**
@@ -108,6 +113,14 @@ YOLO/x64/Release/tools/YOLO_GPU/     GPU 训练环境（可选）
 **③ 直接拷贝现成环境**
 
 从已有安装目录复制 `YOLO_CPU`、`YOLO_GPU` 到上述位置即可。
+
+**发布绿色包（维护者操作，只需做一次）**
+
+1. 把 `YOLO_CPU` 整个目录压缩为 `YOLO_CPU.zip`（右键 → 发送到 → 压缩文件夹，或 `Compress-Archive`）。
+2. 打开 `https://github.com/lingkongkey/YOLO/releases` → **Draft a new release**，新建标签（如 `env-v1`），把 `YOLO_CPU.zip` 作为资产上传并发布。
+3. 之后其他机器执行 `.\YOLO\Get-GreenEnv.ps1 -Package CPU` 即可自动拉取，无需再填地址。
+
+GPU 包约 6.4 GB，超过 GitHub Release 单文件 2 GB 限制，需要分卷压缩或改用网盘 / OSS，并用 `-Url` 指定地址。
 
 程序查找顺序为 `<exe>\tools\YOLO_CPU` → `<exe>\YOLO_CPU`，旧布局仍兼容。
 
