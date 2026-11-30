@@ -1,4 +1,4 @@
-#requires -Version 5.1
+﻿#requires -Version 5.1
 <#
 .SYNOPSIS
     拉取 YOLO 绿色运行包（YOLO_CPU / YOLO_GPU）并部署到 exe 的 tools 目录。
@@ -32,14 +32,18 @@ param(
     # 本地 zip 路径，指定后跳过下载
     [string]$ArchivePath = '',
 
-    # 部署目录，默认为 <YOLO>/x64/Release/tools
-    [string]$DestDir = (Join-Path $PSScriptRoot 'x64\Release\tools'),
+    # 部署目录，留空则默认为 <YOLO>/x64/Release/tools
+    [string]$DestDir = '',
 
     # 已存在有效绿色包时也强制重新部署
     [switch]$Force
 )
 
 $ErrorActionPreference = 'Stop'
+
+if ([string]::IsNullOrWhiteSpace($DestDir)) {
+    $DestDir = Join-Path $PSScriptRoot 'x64\Release\tools'
+}
 
 # 默认下载地址与可选 SHA256 校验值，发布绿色包后填在这里即可免参数使用
 $Packages = @{
