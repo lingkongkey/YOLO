@@ -27,13 +27,17 @@ ipch/
 *.lastbuildstate
 *.log
 
-# OpenCV / NCNN 预编译库（体积大，不入库）
-**/opencv_world*.lib
-**/ncnn.lib
-
 # 本地上传缓存
 .uploads/
 
 # 旧工程独立仓库，不纳入本仓库
 YOLO_Tool/
 /diag_*.ps1
+
+# 第三方库目录整体保留（含 x64/x86 子目录，zlib 等小库直接入库）
+!**/File/lib/**
+!**/c++/lib/**
+
+# 大体积 ncnn / OpenCV 静态库仍排除（必须位于上面的否定规则之后）
+**/ncnn.lib
+**/opencv_world*.lib
