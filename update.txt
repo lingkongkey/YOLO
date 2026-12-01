@@ -14,11 +14,11 @@
 # host_api 不能大于程序 HostApi.h 中的 HOST_API_VERSION，否则客户端会跳过该模块。
 # sha256 用于校验下载文件，暂不校验时填 -。
 
-latest=1.0.1.0
+latest=1.0.2.0
 date=2026-12-01
 notes=· 1.0.1.0 新增页面 DLL 在线更新：启动自动检查，关于对话框一键下载并重启生效|· 更新仅替换 tools 下的页面 DLL，主程序 exe 保持不变|· 关于对话框新增本机版本、最新版本与更新说明展示|· 训练页支持按显卡自动拉取 CPU / GPU 绿色包，环境不完整时禁用开始训练|· 修复 ncnn 导出目录识别错误导致的打包失败|· 兼容无 AVX2 / FMA 指令集的老旧 CPU（polars-lts-cpu）|· 统一 tools 目录管理配置文件、页面 DLL 与绿色运行包
 
-dll=capture.dll|1.0.1.0|2|https://github.com/lingkongkey/YOLO/releases/download/v1.0.1/capture.dll|-
-dll=page_annotate.dll|1.0.1.0|2|https://github.com/lingkongkey/YOLO/releases/download/v1.0.1/page_annotate.dll|-
-dll=page_train.dll|1.0.1.0|2|https://github.com/lingkongkey/YOLO/releases/download/v1.0.1/page_train.dll|-
-dll=page_test.dll|1.0.1.0|2|https://github.com/lingkongkey/YOLO/releases/download/v1.0.1/page_test.dll|-
+dll=capture.dll|1.0.2.0|2|https://github.com/lingkongkey/YOLO/releases/download/v1.0.2/capture.dll|-
+dll=page_annotate.dll|1.0.2.0|2|https://github.com/lingkongkey/YOLO/releases/download/v1.0.2/page_annotate.dll|-
+dll=page_train.dll|1.0.2.0|2|https://github.com/lingkongkey/YOLO/releases/download/v1.0.2/page_train.dll|-
+dll=page_test.dll|1.0.2.0|2|https://github.com/lingkongkey/YOLO/releases/download/v1.0.2/page_test.dll|-
