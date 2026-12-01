@@ -119,7 +119,7 @@ if errorlevel 1 (
 rem scripts and models are shared with tools\YOLO_CPU, so they are not synced here.
 if not exist "%CPU_DIR%\scripts\train.py" (
     echo [WARN] tools\YOLO_CPU\scripts\train.py was not found.
-    echo        Run Update-YOLO_CPU.bat first so the GPU page can reuse the shared scripts.
+    echo        Run the CPU package download BAT first so the GPU page can reuse the shared scripts.
 )
 
 call :SetupPython
@@ -228,7 +228,7 @@ if errorlevel 1 (
     echo         If the message mentions an unsupported GPU arch, the selected CUDA
     echo         build has no kernels for this card. Rerun with a different index, e.g.:
     echo             set GPU_CUDA_INDEX=cu118
-    echo             Update-YOLO_GPU.bat
+    echo             then rerun this BAT script.
     exit /b 1
 )
 exit /b 0

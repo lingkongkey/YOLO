@@ -63,7 +63,7 @@ public:
 	// 按当前 GPU 勾选状态刷新开始训练按钮的可用性
 	void CheckEnvReady();
 
-	// 调用 Update-YOLO_CPU.bat 或 Update-YOLO_GPU.bat 拉取绿色包
+	// 调用 下载CPU基础开发包.bat 或 下载GPU增强开发包.bat 拉取绿色包
 	void StartPullEnv(bool bGpu);
 
 	void GetPtPath();

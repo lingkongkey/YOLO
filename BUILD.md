@@ -36,8 +36,8 @@ YOLO/
   page_test/                验证页面 DLL
   PageDll/                  页面与 exe 的桥接层
   scripts/                  自写 Python 脚本源码（绿色包 scripts 的源文件）
-  Update-YOLO_CPU.bat       绿色运行包拉取脚本，见 4.2
-  Update-YOLO_GPU.bat       GPU 增强包拉取脚本（按显卡自动选 CUDA），见 4.2
+  下载CPU基础开发包.bat       绿色运行包拉取脚本，见 4.2
+  下载GPU增强开发包.bat       GPU 增强包拉取脚本（按显卡自动选 CUDA），见 4.2
   c++/
     include/                ncnn、OpenCV 头文件（已随仓库提供）
     lib/x64/                需自行放入 ncnn.lib、opencv_world4140.lib
@@ -81,11 +81,11 @@ YOLO/x64/Release/tools/YOLO_GPU/     GPU 训练环境（可选）
 
 **① 脚本自动拉取（推荐）**
 
-仓库提供 `YOLO/Update-YOLO_CPU.bat`，双击运行即可自动完成：
+仓库提供 `YOLO/下载CPU基础开发包.bat`，双击运行即可自动完成：
 
 ```bat
 :: 双击运行；加 --no-pause 可在脚本中无交互执行
-YOLO\Update-YOLO_CPU.bat --no-pause
+YOLO\下载CPU基础开发包.bat --no-pause
 ```
 
 - 从 `lingkongkey/YOLO` 的 `main` 分支同步 `YOLO/scripts` 到 `tools/YOLO_CPU/scripts`，并清理 `__pycache__`。
@@ -96,7 +96,7 @@ YOLO\Update-YOLO_CPU.bat --no-pause
 
 **GPU 增强包（可选，需 NVIDIA 显卡）**
 
-双击 `YOLO/Update-YOLO_GPU.bat`，脚本先用 `nvidia-smi` 读取显卡型号、驱动版本和 compute capability，再自动选择匹配的 PyTorch CUDA 构建：
+双击 `YOLO/下载GPU增强开发包.bat`，脚本先用 `nvidia-smi` 读取显卡型号、驱动版本和 compute capability，再自动选择匹配的 PyTorch CUDA 构建：
 
 | 显卡 / 条件 | 优先 CUDA 构建（依次探测可用性） |
 | --- | --- |
@@ -106,7 +106,7 @@ YOLO\Update-YOLO_CPU.bat --no-pause
 
 - 安装后会校验 `torch.cuda.is_available()`、显卡架构是否在 wheel 的 `get_arch_list()` 中，并实际执行一次 CUDA 矩阵乘。
 - 需要强制指定版本时，先执行 `set GPU_CUDA_INDEX=cu118`，再运行脚本。
-- `YOLO_GPU` 只保存 Python 运行环境；`scripts` 和 `models` 与 `YOLO_CPU` 共用，不重复同步或下载（请先运行过一次 `Update-YOLO_CPU.bat`）。
+- `YOLO_GPU` 只保存 Python 运行环境；`scripts` 和 `models` 与 `YOLO_CPU` 共用，不重复同步或下载（请先运行过一次 `下载CPU基础开发包.bat`）。
 
 **② 手动下载解压**
 
@@ -120,9 +120,9 @@ YOLO\Update-YOLO_CPU.bat --no-pause
 
 1. 把 `YOLO_CPU` 整个目录压缩为 `YOLO_CPU.zip`（右键 → 发送到 → 压缩文件夹，或 `Compress-Archive`）。
 2. 打开 `https://github.com/lingkongkey/YOLO/releases` → **Draft a new release**，新建标签（如 `env-v1`），把 `YOLO_CPU.zip` 作为资产上传并发布。
-3. 之后其他机器双击 `YOLO/Update-YOLO_CPU.bat`（或手动解压）即可自动部署，无需再填地址。
+3. 之后其他机器双击 `YOLO/下载CPU基础开发包.bat`（或手动解压）即可自动部署，无需再填地址。
 
-GPU 包体积较大，直接用 `Update-YOLO_GPU.bat` 在现场按显卡生成即可，无需上传 Release。
+GPU 包体积较大，直接用 `下载GPU增强开发包.bat` 在现场按显卡生成即可，无需上传 Release。
 
 程序查找顺序为 `<exe>\tools\YOLO_CPU` → `<exe>\YOLO_CPU`，旧布局仍兼容。
 

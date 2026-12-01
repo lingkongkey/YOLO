@@ -1055,14 +1055,14 @@ void CPageTrain::StartPullEnv(bool bGpu)
 	}
 
 	CString strBat = FindBatNearExe(bGpu
-		? _T("Update-YOLO_GPU.bat")
-		: _T("Update-YOLO_CPU.bat"));
+		? _T("下载GPU增强开发包.bat")
+		: _T("下载CPU基础开发包.bat"));
 
 	if (strBat.IsEmpty())
 	{
 		AfxMessageBox(bGpu
-			? _T("未找到 Update-YOLO_GPU.bat。\n请将 BAT 文件放到程序目录后重试。")
-			: _T("未找到 Update-YOLO_CPU.bat。\n请将 BAT 文件放到程序目录后重试。"),
+			? _T("未找到 下载GPU增强开发包.bat。\n请将 BAT 文件放到程序目录后重试。")
+			: _T("未找到 下载CPU基础开发包.bat。\n请将 BAT 文件放到程序目录后重试。"),
 			MB_ICONWARNING);
 		return;
 	}

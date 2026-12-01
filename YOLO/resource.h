@@ -1,6 +1,6 @@
 //{{NO_DEPENDENCIES}}
-// Microsoft Visual C++ generated include file.
-// Used by YOLO.rc
+// Microsoft Visual C++ 生成的包含文件。
+// 供 YOLO.rc 使用
 //
 #define IDD_YOLO_TOOL_DIALOG            102
 #define IDR_MAINFRAME                   128
@@ -9,10 +9,10 @@
 #define IDD_PAGE_TRAIN                  202
 #define IDD_PAGE_TEST                   203
 #define IDD_CLOSE_CHOICE                204
-#define IDD_ABOUTBOX                    208
 #define IDI_ICON1                       205
 #define IDI_ICON2                       206
 #define IDC_CURSOR1                     207
+#define IDD_ABOUTBOX                    208
 #define IDC_EDIT_HANDLE                 1000
 #define IDC_BTN_CHECK                   1001
 #define IDC_FINDER                      1002
@@ -140,7 +140,7 @@
 #define ID_HELP_CHECK_UPDATE            40005
 
 // Next default values for new objects
-//
+// 
 #ifdef APSTUDIO_INVOKED
 #ifndef APSTUDIO_READONLY_SYMBOLS
 #define _APS_NEXT_RESOURCE_VALUE        209
