@@ -28,7 +28,8 @@ protected:
 	afx_msg void OnBnClickedBtnTrainStart();
 	afx_msg void OnBnClickedBtnTrainStop();
 	afx_msg void OnBnClickedBtnExport();
-	afx_msg void OnBnClickedBtnPullEnv();
+	afx_msg void OnBnClickedBtnPullCpu();
+	afx_msg void OnBnClickedBtnPullGpu();
 	afx_msg void OnBnClickedChkGpu();
 	DECLARE_MESSAGE_MAP()
 
@@ -61,6 +62,9 @@ public:
 	// 按当前 GPU 勾选状态刷新开始训练按钮的可用性
 	void CheckEnvReady();
 
+	// 调用 Update-YOLO_CPU.bat 或 Update-YOLO_GPU.bat 拉取绿色包
+	void StartPullEnv(bool bGpu);
+
 	void GetPtPath();
 	std::vector<YOLOPT>&  m_ptArr;
 
@@ -72,6 +76,7 @@ public:
 	CProcessLogCapture m_capture;
 	bool            m_bExporting;   
 	bool            m_bPulling = false;     // 正在运行绿色包拉取 BAT
+	bool            m_bPullGpu = false;     // 本次拉取的是 GPU 增强包
 	bool            m_bPackKeyolo = false;  
 	CString         m_strBestPath;  
 public:

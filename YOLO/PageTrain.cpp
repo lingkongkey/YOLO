@@ -218,7 +218,8 @@ BEGIN_MESSAGE_MAP(CPageTrain, CDialogEx)
 	ON_BN_CLICKED(IDC_BTN_TRAIN_START, &CPageTrain::OnBnClickedBtnTrainStart)
 	ON_BN_CLICKED(IDC_BTN_TRAIN_STOP, &CPageTrain::OnBnClickedBtnTrainStop)
 	ON_BN_CLICKED(IDC_BTN_EXPORT, &CPageTrain::OnBnClickedBtnExport)
-	ON_BN_CLICKED(IDC_BTN_PULL_ENV, &CPageTrain::OnBnClickedBtnPullEnv)
+	ON_BN_CLICKED(IDC_BTN_PULL_CPU, &CPageTrain::OnBnClickedBtnPullCpu)
+	ON_BN_CLICKED(IDC_BTN_PULL_GPU, &CPageTrain::OnBnClickedBtnPullGpu)
 	ON_BN_CLICKED(IDC_CHK_GPU, &CPageTrain::OnBnClickedChkGpu)
 	ON_MESSAGE(WM_USER_RECVLOG, &CPageTrain::OnRecvLog)
 	ON_MESSAGE(WM_USER_PROC_EXIT, &CPageTrain::OnProcExit)
@@ -409,7 +410,9 @@ void CPageTrain::Layout()
 	mv(IDC_EDIT_BATCH, rightX + 70, M + 138, 64, 21);
 	mv(IDC_CHK_RESUME, rightX + 10, M + 168, RIGHTW - 20, 18);
 	mv(IDC_CHK_GPU, rightX + 10, M + 192, RIGHTW - 20, 18);
-	mv(IDC_BTN_PULL_ENV, rightX + 10, M + 218, RIGHTW - 20, 24);
+	int pullW = (RIGHTW - 26) / 2;
+	mv(IDC_BTN_PULL_CPU, rightX + 10, M + 218, pullW, 24);
+	mv(IDC_BTN_PULL_GPU, rightX + 16 + pullW, M + 218, pullW, 24);
 
 	//
 
@@ -911,7 +914,17 @@ void CPageTrain::OnBnClickedBtnExport()
 	StartExport();
 }
 
-void CPageTrain::OnBnClickedBtnPullEnv()
+void CPageTrain::OnBnClickedBtnPullCpu()
+{
+	StartPullEnv(false);
+}
+
+void CPageTrain::OnBnClickedBtnPullGpu()
+{
+	StartPullEnv(true);
+}
+
+void CPageTrain::StartPullEnv(bool bGpu)
 {
 	if (m_capture.IsRunning() || m_bPulling)
 	{
@@ -919,24 +932,22 @@ void CPageTrain::OnBnClickedBtnPullEnv()
 		return;
 	}
 
-	bool bGpu = (IsDlgButtonChecked(IDC_CHK_GPU) == BST_CHECKED);
+	// GPU 包沿用 CPU 包的 scripts，基础包缺失时先提醒
+	if (bGpu)
+	{
+		CString strCpu = GetGreenRoot();
+		if (strCpu.IsEmpty() || GetGreenPython().IsEmpty()
+			|| !::PathFileExists(strCpu + _T("\\scripts\\train.py")))
+			AppendLog(_T("提示：CPU 基础包不完整，GPU 包不会重复下载 scripts，建议先拉取 CPU 包。\r\n"));
+	}
 
-	// CPU 基础包提供 python、scripts 和模型，缺失时必须先补齐
-	CString strCpu = GetGreenRoot();
-	bool bCoreMissing = strCpu.IsEmpty()
-		|| GetGreenPython().IsEmpty()
-		|| !::PathFileExists(strCpu + _T("\\scripts\\train.py"))
-		|| (!HasPtFile(strCpu + _T("\\models")) && !HasPtFile(GetProjectModelsDir()));
-
-	// 只有基础包完整且勾选了 GPU 时，才去拉 GPU 包
-	bool bUseGpuBat = (!bCoreMissing && bGpu);
-	CString strBat = FindBatNearExe(bUseGpuBat
+	CString strBat = FindBatNearExe(bGpu
 		? _T("Update-YOLO_GPU.bat")
 		: _T("Update-YOLO_CPU.bat"));
 
 	if (strBat.IsEmpty())
 	{
-		AfxMessageBox(bUseGpuBat
+		AfxMessageBox(bGpu
 			? _T("未找到 Update-YOLO_GPU.bat。\n请将 BAT 文件放到程序目录后重试。")
 			: _T("未找到 Update-YOLO_CPU.bat。\n请将 BAT 文件放到程序目录后重试。"),
 			MB_ICONWARNING);
@@ -953,21 +964,23 @@ void CPageTrain::OnBnClickedBtnPullEnv()
 		(LPCTSTR)strComspec, (LPCTSTR)strBat);
 
 	CString strLog;
-	strLog.Format(_T("==== 开始拉取绿色包：%s ====\r\n%s\r\n"),
-		(LPCTSTR)strBat, (LPCTSTR)strCmd);
+	strLog.Format(_T("==== 开始拉取%s绿色包：%s ====\r\n%s\r\n"),
+		bGpu ? _T("GPU") : _T("CPU"), (LPCTSTR)strBat, (LPCTSTR)strCmd);
 	AppendLog(strLog);
 
+	m_bPullGpu = bGpu;
 	m_bPulling = true;
 	if (!m_capture.StartProcess(strCmd, GetSafeHwnd()))
 	{
 		m_bPulling = false;
+		m_bPullGpu = false;
 		AppendLog(_T("创建拉取进程失败。\r\n"));
 		SetStatus(_T("拉取启动失败"));
 		CheckEnvReady();
 		return;
 	}
 	SetRunning(true);
-	SetStatus(_T("拉取绿色包中..."));
+	SetStatus(bGpu ? _T("拉取GPU包中...") : _T("拉取CPU包中..."));
 }
 
 void CPageTrain::OnBnClickedChkGpu()
@@ -1311,7 +1324,8 @@ void CPageTrain::SetRunning(bool bRunning)
 	bool bEnvReady = IsEnvReady(NULL);
 	GetDlgItem(IDC_BTN_TRAIN_START)->EnableWindow((bRunning || !bEnvReady) ? FALSE : TRUE);
 	GetDlgItem(IDC_BTN_TRAIN_STOP)->EnableWindow(bRunning ? TRUE : FALSE);
-	GetDlgItem(IDC_BTN_PULL_ENV)->EnableWindow(bRunning ? FALSE : TRUE);
+	GetDlgItem(IDC_BTN_PULL_CPU)->EnableWindow(bRunning ? FALSE : TRUE);
+	GetDlgItem(IDC_BTN_PULL_GPU)->EnableWindow(bRunning ? FALSE : TRUE);
 	GetDlgItem(IDC_BTN_EXPORT)->EnableWindow(bRunning ? FALSE : TRUE);
 	GetDlgItem(IDC_COMBO_EXPORT_FMT)->EnableWindow(bRunning ? FALSE : TRUE);
 	GetDlgItem(IDC_COMBO_WEIGHTS_TRAIN)->EnableWindow(bRunning ? FALSE : TRUE);
@@ -1419,23 +1433,27 @@ LRESULT CPageTrain::OnProcExit(WPARAM wParam, LPARAM lParam)
 
 	if (m_bPulling)
 	{
+		bool bPullGpu = m_bPullGpu;
 		m_bPulling = false;
+		m_bPullGpu = false;
 		m_capture.Stop();
 		SetRunning(false);
 
 		CStringW tip;
-		tip.Format(dwExit == 0 ? L"\r\n==== 绿色包拉取完成 ====\r\n"
-			: L"\r\n==== 绿色包拉取失败，退出码 %lu ====\r\n", dwExit);
+		tip.Format(dwExit == 0 ? L"\r\n==== %s 绿色包拉取完成 ====\r\n"
+			: L"\r\n==== %s 绿色包拉取失败，退出码 %lu ====\r\n",
+			bPullGpu ? L"GPU" : L"CPU", dwExit);
 		long nPosPull = m_richLog.GetTextLength();
 		m_richLog.SetSel(nPosPull, nPosPull);
 		m_richLog.ReplaceSel(tip);
 		m_richLog.LineScroll(m_richLog.GetLineCount() - 1);
 
-		// 模型可能刚下载完，重新扫描权重下拉框
-		FillWeightsCombo();
+		// CPU 包可能刚补上模型权重，重新扫描权重下拉框
+		if (!bPullGpu)
+			FillWeightsCombo();
 
-		// 之前没有 GPU 包时探测结果无效，重新探测
-		if (HasAnyGpuEnv() && !m_bGpuUsable)
+		// 拉了 GPU 包后探测结果可能变化，重新探测
+		if (bPullGpu && HasAnyGpuEnv() && !m_bGpuUsable)
 		{
 			InvalidateGpuProbe();
 			m_bGpuProbeDone = false;
