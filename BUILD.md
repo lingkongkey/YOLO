@@ -106,7 +106,7 @@ YOLO\Update-YOLO_CPU.bat --no-pause
 
 - 安装后会校验 `torch.cuda.is_available()`、显卡架构是否在 wheel 的 `get_arch_list()` 中，并实际执行一次 CUDA 矩阵乘。
 - 需要强制指定版本时，先执行 `set GPU_CUDA_INDEX=cu118`，再运行脚本。
-- 其余行为与 CPU 包一致：同步 `scripts`、拉取 4 个模型、安装 Ultralytics 等依赖并替换为 `polars-lts-cpu`。
+- `YOLO_GPU` 只保存 Python 运行环境；`scripts` 和 `models` 与 `YOLO_CPU` 共用，不重复同步或下载（请先运行过一次 `Update-YOLO_CPU.bat`）。
 
 **② 手动下载解压**
 
