@@ -28,6 +28,8 @@ protected:
 	afx_msg void OnBnClickedBtnTrainStart();
 	afx_msg void OnBnClickedBtnTrainStop();
 	afx_msg void OnBnClickedBtnExport();
+	afx_msg void OnBnClickedBtnPullEnv();
+	afx_msg void OnBnClickedChkGpu();
 	DECLARE_MESSAGE_MAP()
 
 public:
@@ -53,6 +55,12 @@ public:
 
 	void RefreshEpochsDefault();
 
+	// 绿色包是否完整（python、scripts、模型权重），不完整时禁止开始训练
+	bool IsEnvReady(CString* pReason = nullptr);
+
+	// 按当前 GPU 勾选状态刷新开始训练按钮的可用性
+	void CheckEnvReady();
+
 	void GetPtPath();
 	std::vector<YOLOPT>&  m_ptArr;
 
@@ -63,6 +71,7 @@ public:
 	CRichEditCtrl m_richLog;
 	CProcessLogCapture m_capture;
 	bool            m_bExporting;   
+	bool            m_bPulling = false;     // 正在运行绿色包拉取 BAT
 	bool            m_bPackKeyolo = false;  
 	CString         m_strBestPath;  
 public:

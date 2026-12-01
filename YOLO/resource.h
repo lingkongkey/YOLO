@@ -125,6 +125,7 @@
 #define IDC_BTN_AI_ANNOTATE2            1204
 #define IDC_GRP_SNAP2                   1205
 #define IDC_CHK_ANN_GPU                 1206
+#define IDC_BTN_PULL_ENV                1207
 #define IDM_CAPTURE                     40001
 #define IDM_ANNOTATE                    40002
 #define IDM_TRAIN                       40003
@@ -136,7 +137,7 @@
 #ifndef APSTUDIO_READONLY_SYMBOLS
 #define _APS_NEXT_RESOURCE_VALUE        209
 #define _APS_NEXT_COMMAND_VALUE         40005
-#define _APS_NEXT_CONTROL_VALUE         1207
+#define _APS_NEXT_CONTROL_VALUE         1208
 #define _APS_NEXT_SYMED_VALUE           101
 #endif
 #endif

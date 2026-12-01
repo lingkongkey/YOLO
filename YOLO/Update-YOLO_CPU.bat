@@ -1,11 +1,16 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
 title Update YOLO_CPU Python, scripts and models
-rem Place this file in the YOLO directory. Target is tools\YOLO_CPU.
+rem Place this file next to the exe or in the YOLO directory. Target is tools\YOLO_CPU.
 rem Modified for mainland-China network: GitHub proxy fallback, PyPI mirror, PyTorch mirror.
 
 set "SCRIPT_DIR=%~dp0"
-set "CPU_DIR=%SCRIPT_DIR%tools\YOLO_CPU"
+rem Support two layouts: BAT next to the exe, or BAT in the repository root.
+if exist "%SCRIPT_DIR%x64\Release" (
+    set "CPU_DIR=%SCRIPT_DIR%x64\Release\tools\YOLO_CPU"
+) else (
+    set "CPU_DIR=%SCRIPT_DIR%tools\YOLO_CPU"
+)
 set "PYTHON_DIR=%CPU_DIR%\python"
 set "PYTHON_EXE=%PYTHON_DIR%\python.exe"
 set "PYTHON_VERSION=3.10.11"

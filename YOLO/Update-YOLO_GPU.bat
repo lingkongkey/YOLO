@@ -2,11 +2,18 @@
 setlocal EnableExtensions DisableDelayedExpansion
 title Update YOLO_GPU Python, scripts and models
 
-rem Place this file in the YOLO directory. Target is x64\Release\tools\YOLO_GPU.
+rem Place this file next to the exe or in the YOLO directory. Target is tools\YOLO_GPU.
 rem The PyTorch CUDA build is chosen from the detected GPU compute capability
 rem and the installed NVIDIA driver version.
 set "SCRIPT_DIR=%~dp0"
-set "GPU_DIR=%SCRIPT_DIR%x64\Release\tools\YOLO_GPU"
+rem Support two layouts: BAT next to the exe, or BAT in the repository root.
+if exist "%SCRIPT_DIR%x64\Release" (
+    set "GPU_DIR=%SCRIPT_DIR%x64\Release\tools\YOLO_GPU"
+    set "CPU_DIR=%SCRIPT_DIR%x64\Release\tools\YOLO_CPU"
+) else (
+    set "GPU_DIR=%SCRIPT_DIR%tools\YOLO_GPU"
+    set "CPU_DIR=%SCRIPT_DIR%tools\YOLO_CPU"
+)
 set "PYTHON_DIR=%GPU_DIR%\python"
 set "PYTHON_EXE=%PYTHON_DIR%\python.exe"
 set "PYTHON_VERSION=3.10.11"
@@ -110,7 +117,7 @@ if errorlevel 1 (
 )
 
 rem scripts and models are shared with tools\YOLO_CPU, so they are not synced here.
-if not exist "%SCRIPT_DIR%x64\Release\tools\YOLO_CPU\scripts\train.py" (
+if not exist "%CPU_DIR%\scripts\train.py" (
     echo [WARN] tools\YOLO_CPU\scripts\train.py was not found.
     echo        Run Update-YOLO_CPU.bat first so the GPU page can reuse the shared scripts.
 )

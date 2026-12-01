@@ -59,6 +59,49 @@ static void WriteU32(BYTE* p, unsigned int v)
 		p[i] = (BYTE)(v >> (8 * i));
 }
 
+// 从 exe 所在目录向上 5 级查找绿色包拉取脚本
+static CString FindBatNearExe(LPCTSTR lpszName)
+{
+	TCHAR szPath[MAX_PATH] = { 0 };
+	::GetModuleFileName(NULL, szPath, MAX_PATH);
+	::PathRemoveFileSpec(szPath);
+
+	CString strDir = szPath;
+	for (int i = 0; i < 5; i++)
+	{
+		CString strFile = strDir + _T("\\") + lpszName;
+		if (::PathFileExists(strFile))
+			return strFile;
+
+		int nPos = strDir.ReverseFind(_T('\\'));
+		if (nPos <= 2)
+			break;
+		strDir = strDir.Left(nPos);
+	}
+	return _T("");
+}
+
+static bool HasPtFile(const CString& strDir)
+{
+	if (strDir.IsEmpty())
+		return false;
+
+	CFileFind finder;
+	BOOL bMore = finder.FindFile(strDir + _T("\\*.pt"));
+	bool bFound = false;
+	while (bMore)
+	{
+		bMore = finder.FindNextFile();
+		if (!finder.IsDirectory())
+		{
+			bFound = true;
+			break;
+		}
+	}
+	finder.Close();
+	return bFound;
+}
+
 
 static bool ShutdownComputer(int nDelaySeconds)
 {
@@ -175,6 +218,8 @@ BEGIN_MESSAGE_MAP(CPageTrain, CDialogEx)
 	ON_BN_CLICKED(IDC_BTN_TRAIN_START, &CPageTrain::OnBnClickedBtnTrainStart)
 	ON_BN_CLICKED(IDC_BTN_TRAIN_STOP, &CPageTrain::OnBnClickedBtnTrainStop)
 	ON_BN_CLICKED(IDC_BTN_EXPORT, &CPageTrain::OnBnClickedBtnExport)
+	ON_BN_CLICKED(IDC_BTN_PULL_ENV, &CPageTrain::OnBnClickedBtnPullEnv)
+	ON_BN_CLICKED(IDC_CHK_GPU, &CPageTrain::OnBnClickedChkGpu)
 	ON_MESSAGE(WM_USER_RECVLOG, &CPageTrain::OnRecvLog)
 	ON_MESSAGE(WM_USER_PROC_EXIT, &CPageTrain::OnProcExit)
 	ON_MESSAGE(WM_USER_GPU_PROBE, &CPageTrain::OnGpuProbeDone)
@@ -220,6 +265,7 @@ BOOL CPageTrain::OnInitDialog()
 	}
 
 	SetStatus(_T("就绪"));
+	CheckEnvReady();
 	Layout();
 
 	CEdit* pEditLog = (CEdit*)GetDlgItem(IDC_EDIT_LOG_TRAIN);
@@ -363,6 +409,7 @@ void CPageTrain::Layout()
 	mv(IDC_EDIT_BATCH, rightX + 70, M + 138, 64, 21);
 	mv(IDC_CHK_RESUME, rightX + 10, M + 168, RIGHTW - 20, 18);
 	mv(IDC_CHK_GPU, rightX + 10, M + 192, RIGHTW - 20, 18);
+	mv(IDC_BTN_PULL_ENV, rightX + 10, M + 218, RIGHTW - 20, 24);
 
 	//
 
@@ -415,6 +462,55 @@ void CPageTrain::RefreshEpochsDefault()
 }
 
 
+bool CPageTrain::IsEnvReady(CString* pReason)
+{
+	CString strCpu = GetGreenRoot();
+	if (strCpu.IsEmpty())
+	{
+		if (pReason) *pReason = _T("未找到 YOLO_CPU 绿色包");
+		return false;
+	}
+	if (GetGreenPython().IsEmpty())
+	{
+		if (pReason) *pReason = _T("YOLO_CPU 缺少 python\\python.exe");
+		return false;
+	}
+	if (!::PathFileExists(strCpu + _T("\\scripts\\train.py")))
+	{
+		if (pReason) *pReason = _T("YOLO_CPU 缺少 scripts\\train.py");
+		return false;
+	}
+	if (!HasPtFile(strCpu + _T("\\models")) && !HasPtFile(GetProjectModelsDir()))
+	{
+		if (pReason) *pReason = _T("未找到可用的 .pt 模型权重");
+		return false;
+	}
+	if (IsDlgButtonChecked(IDC_CHK_GPU) == BST_CHECKED && !HasAnyGpuEnv())
+	{
+		if (pReason) *pReason = _T("未找到 YOLO_GPU 绿色包");
+		return false;
+	}
+	return true;
+}
+
+
+void CPageTrain::CheckEnvReady()
+{
+	CString strReason;
+	bool bReady = IsEnvReady(&strReason);
+	bool bRunning = (m_capture.IsRunning() != FALSE) || m_bPulling;
+
+	CWnd* pStart = GetDlgItem(IDC_BTN_TRAIN_START);
+	if (pStart != NULL)
+		pStart->EnableWindow((bReady && !bRunning) ? TRUE : FALSE);
+
+	if (pStart == NULL || bRunning)
+		return;
+
+	SetStatus(bReady ? _T("就绪") : _T("绿色包不完整，请先拉取"));
+}
+
+
 void CPageTrain::OnShowWindow(BOOL bShow, UINT nStatus)
 {
 	CDialogEx::OnShowWindow(bShow, nStatus);
@@ -422,6 +518,8 @@ void CPageTrain::OnShowWindow(BOOL bShow, UINT nStatus)
 	{
 		RefreshEpochsDefault();
 		RepairDataYamlPaths();
+		if (!m_capture.IsRunning() && !m_bPulling)
+			CheckEnvReady();
 	}
 }
 
@@ -813,6 +911,70 @@ void CPageTrain::OnBnClickedBtnExport()
 	StartExport();
 }
 
+void CPageTrain::OnBnClickedBtnPullEnv()
+{
+	if (m_capture.IsRunning() || m_bPulling)
+	{
+		AppendLog(_T("已有任务在运行，请等待完成后再拉取。\r\n"));
+		return;
+	}
+
+	bool bGpu = (IsDlgButtonChecked(IDC_CHK_GPU) == BST_CHECKED);
+
+	// CPU 基础包提供 python、scripts 和模型，缺失时必须先补齐
+	CString strCpu = GetGreenRoot();
+	bool bCoreMissing = strCpu.IsEmpty()
+		|| GetGreenPython().IsEmpty()
+		|| !::PathFileExists(strCpu + _T("\\scripts\\train.py"))
+		|| (!HasPtFile(strCpu + _T("\\models")) && !HasPtFile(GetProjectModelsDir()));
+
+	// 只有基础包完整且勾选了 GPU 时，才去拉 GPU 包
+	bool bUseGpuBat = (!bCoreMissing && bGpu);
+	CString strBat = FindBatNearExe(bUseGpuBat
+		? _T("Update-YOLO_GPU.bat")
+		: _T("Update-YOLO_CPU.bat"));
+
+	if (strBat.IsEmpty())
+	{
+		AfxMessageBox(bUseGpuBat
+			? _T("未找到 Update-YOLO_GPU.bat。\n请将 BAT 文件放到程序目录后重试。")
+			: _T("未找到 Update-YOLO_CPU.bat。\n请将 BAT 文件放到程序目录后重试。"),
+			MB_ICONWARNING);
+		return;
+	}
+
+	CString strComspec;
+	strComspec.GetEnvironmentVariable(_T("COMSPEC"));
+	if (strComspec.IsEmpty())
+		strComspec = _T("cmd.exe");
+
+	CString strCmd;
+	strCmd.Format(_T("\"%s\" /d /c \"\"%s\" --no-pause\""),
+		(LPCTSTR)strComspec, (LPCTSTR)strBat);
+
+	CString strLog;
+	strLog.Format(_T("==== 开始拉取绿色包：%s ====\r\n%s\r\n"),
+		(LPCTSTR)strBat, (LPCTSTR)strCmd);
+	AppendLog(strLog);
+
+	m_bPulling = true;
+	if (!m_capture.StartProcess(strCmd, GetSafeHwnd()))
+	{
+		m_bPulling = false;
+		AppendLog(_T("创建拉取进程失败。\r\n"));
+		SetStatus(_T("拉取启动失败"));
+		CheckEnvReady();
+		return;
+	}
+	SetRunning(true);
+	SetStatus(_T("拉取绿色包中..."));
+}
+
+void CPageTrain::OnBnClickedChkGpu()
+{
+	CheckEnvReady();
+}
+
 CString CPageTrain::GetBestWeightPath()
 {
 	return ::GetBestWeightPath();
@@ -1145,8 +1307,11 @@ void CPageTrain::SetStatus(LPCTSTR lpszText)
 
 void CPageTrain::SetRunning(bool bRunning)
 {
-	GetDlgItem(IDC_BTN_TRAIN_START)->EnableWindow(bRunning ? FALSE : TRUE);
+	// 绿色包不完整时，即使任务结束也保持“开始训练”不可用
+	bool bEnvReady = IsEnvReady(NULL);
+	GetDlgItem(IDC_BTN_TRAIN_START)->EnableWindow((bRunning || !bEnvReady) ? FALSE : TRUE);
 	GetDlgItem(IDC_BTN_TRAIN_STOP)->EnableWindow(bRunning ? TRUE : FALSE);
+	GetDlgItem(IDC_BTN_PULL_ENV)->EnableWindow(bRunning ? FALSE : TRUE);
 	GetDlgItem(IDC_BTN_EXPORT)->EnableWindow(bRunning ? FALSE : TRUE);
 	GetDlgItem(IDC_COMBO_EXPORT_FMT)->EnableWindow(bRunning ? FALSE : TRUE);
 	GetDlgItem(IDC_COMBO_WEIGHTS_TRAIN)->EnableWindow(bRunning ? FALSE : TRUE);
@@ -1244,12 +1409,47 @@ LRESULT CPageTrain::OnGpuProbeDone(WPARAM /*wParam*/, LPARAM /*lParam*/)
 			(LPCTSTR)strName, (LPCTSTR)strReason);
 	}
 	AppendLog(strLog);
+	CheckEnvReady();
 	return 0;
 }
 
 LRESULT CPageTrain::OnProcExit(WPARAM wParam, LPARAM lParam)
 {
 	DWORD dwExit = (DWORD)wParam;
+
+	if (m_bPulling)
+	{
+		m_bPulling = false;
+		m_capture.Stop();
+		SetRunning(false);
+
+		CStringW tip;
+		tip.Format(dwExit == 0 ? L"\r\n==== 绿色包拉取完成 ====\r\n"
+			: L"\r\n==== 绿色包拉取失败，退出码 %lu ====\r\n", dwExit);
+		long nPosPull = m_richLog.GetTextLength();
+		m_richLog.SetSel(nPosPull, nPosPull);
+		m_richLog.ReplaceSel(tip);
+		m_richLog.LineScroll(m_richLog.GetLineCount() - 1);
+
+		// 模型可能刚下载完，重新扫描权重下拉框
+		FillWeightsCombo();
+
+		// 之前没有 GPU 包时探测结果无效，重新探测
+		if (HasAnyGpuEnv() && !m_bGpuUsable)
+		{
+			InvalidateGpuProbe();
+			m_bGpuProbeDone = false;
+			CWnd* pChk = GetDlgItem(IDC_CHK_GPU);
+			if (pChk != NULL)
+				pChk->EnableWindow(TRUE);
+			AfxBeginThread(GpuProbeThreadProc, GetSafeHwnd(),
+				THREAD_PRIORITY_BELOW_NORMAL, 0, 0, NULL);
+		}
+
+		CheckEnvReady();
+		return 0;
+	}
+
 	bool bExport = m_bExporting;
 	m_bExporting = false;
 
