@@ -167,6 +167,14 @@ if errorlevel 1 (
     exit /b 1
 )
 
+rem Polars 2.x requires AVX2/FMA; replace with the LTS-CPU build for older machines
+"%PYTHON_EXE%" -m pip uninstall -y polars polars-runtime-32 polars-runtime-64 >nul 2>&1
+"%PYTHON_EXE%" -m pip install --disable-pip-version-check --only-binary=:all: polars-lts-cpu
+if errorlevel 1 (
+    echo [ERROR] Failed to install polars-lts-cpu.
+    exit /b 1
+)
+
 "%PYTHON_EXE%" -c "import torch, torchvision, ultralytics, cv2, numpy, mss, onnx, onnxsim, ncnn, pnnx; print('Python runtime verified; torch=' + torch.__version__ + ', ultralytics=' + ultralytics.__version__)"
 if errorlevel 1 (
     echo [ERROR] Python dependency verification failed.
