@@ -6,6 +6,7 @@
 #include "LogCapture.h"
 
 #define WM_USER_GPU_PROBE (WM_USER + 102)
+#define WM_USER_GPU_HW    (WM_USER + 103)
 
 class CPageTrain : public CDialogEx
 {
@@ -87,8 +88,11 @@ protected:
 	long m_Maxline=0; 
 	long m_line=0;	
 	afx_msg LRESULT OnGpuProbeDone(WPARAM wParam, LPARAM lParam);
+	afx_msg LRESULT OnGpuHwProbeDone(WPARAM wParam, LPARAM lParam);
 	bool m_bGpuProbeDone = false;   // 后台探测是否已结束
 	bool m_bGpuUsable = false;      // 探测结果：GPU 是否真的能跑
+	bool m_bGpuHwChecked = false;   // 是否已完成显卡硬件检测
+	bool m_bHasGpuHw = false;       // 本机是否存在 NVIDIA 显卡
 public:
 	afx_msg HBRUSH OnCtlColor(CDC* pDC, CWnd* pWnd, UINT nCtlColor);
 	afx_msg void OnCbnSelchangeComboExportFmt2();

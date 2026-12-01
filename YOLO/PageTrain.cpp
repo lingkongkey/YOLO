@@ -204,6 +204,113 @@ static UINT AFX_CDECL GpuProbeThreadProc(LPVOID pParam)
 	return 0;
 }
 
+// 运行 nvidia-smi 判断本机是否有可用的 NVIDIA 显卡（不依赖绿色包）
+static bool DetectNvidiaGpu(CString& strName)
+{
+	strName.Empty();
+
+	CString strExe;
+	TCHAR szWinDir[MAX_PATH] = { 0 };
+	if (::GetSystemDirectory(szWinDir, MAX_PATH) > 0)
+	{
+		CString strTry = CString(szWinDir) + _T("\\nvidia-smi.exe");
+		if (::PathFileExists(strTry))
+			strExe = strTry;
+	}
+	if (strExe.IsEmpty())
+	{
+		CString strTry = _T("C:\\Program Files\\NVIDIA Corporation\\NVSMI\\nvidia-smi.exe");
+		if (::PathFileExists(strTry))
+			strExe = strTry;
+	}
+	if (strExe.IsEmpty())
+	{
+		TCHAR szFound[MAX_PATH] = { 0 };
+		if (::SearchPath(NULL, _T("nvidia-smi.exe"), NULL, MAX_PATH, szFound, NULL) > 0)
+			strExe = szFound;
+	}
+	if (strExe.IsEmpty())
+		return false;
+
+	SECURITY_ATTRIBUTES sa = { 0 };
+	sa.nLength = sizeof(sa);
+	sa.bInheritHandle = TRUE;
+
+	HANDLE hRead = NULL, hWrite = NULL;
+	if (!::CreatePipe(&hRead, &hWrite, &sa, 0))
+		return false;
+	::SetHandleInformation(hRead, HANDLE_FLAG_INHERIT, 0);
+
+	STARTUPINFO si = { 0 };
+	si.cb = sizeof(si);
+	si.dwFlags = STARTF_USESTDHANDLES | STARTF_USESHOWWINDOW;
+	si.wShowWindow = SW_HIDE;
+	si.hStdOutput = hWrite;
+	si.hStdError = hWrite;
+
+	PROCESS_INFORMATION pi = { 0 };
+	CString strCmd;
+	strCmd.Format(_T("\"%s\" --query-gpu=name --format=csv,noheader"), (LPCTSTR)strExe);
+	BOOL bOk = ::CreateProcess(NULL, strCmd.GetBuffer(), NULL, NULL, TRUE,
+		CREATE_NO_WINDOW, NULL, NULL, &si, &pi);
+	strCmd.ReleaseBuffer();
+	::CloseHandle(hWrite);
+
+	if (!bOk)
+	{
+		::CloseHandle(hRead);
+		return false;
+	}
+
+	bool bTimeout = (::WaitForSingleObject(pi.hProcess, 5000) == WAIT_TIMEOUT);
+	if (bTimeout)
+		::TerminateProcess(pi.hProcess, 1);
+
+	DWORD dwExit = 1;
+	::GetExitCodeProcess(pi.hProcess, &dwExit);
+
+	CStringA strOutA;
+	CHAR buf[512];
+	DWORD nRead = 0;
+	while (::ReadFile(hRead, buf, sizeof(buf), &nRead, NULL) && nRead > 0)
+	{
+		CStringA chunk;
+		memcpy(chunk.GetBuffer((int)nRead), buf, nRead);
+		chunk.ReleaseBuffer((int)nRead);
+		strOutA += chunk;
+	}
+
+	::CloseHandle(hRead);
+	::CloseHandle(pi.hThread);
+	::CloseHandle(pi.hProcess);
+
+	if (bTimeout || dwExit != 0)
+		return false;
+
+	CString strOut(strOutA);
+	strOut.Trim();
+	int nLine = strOut.Find(_T('\n'));
+	if (nLine >= 0)
+		strOut = strOut.Left(nLine);
+	strOut.Trim();
+	if (strOut.IsEmpty())
+		return false;
+
+	strName = strOut;
+	return true;
+}
+
+static UINT AFX_CDECL GpuHwProbeThreadProc(LPVOID pParam)
+{
+	CString strName;
+	bool bHas = DetectNvidiaGpu(strName);
+
+	HWND hWnd = (HWND)pParam;
+	if (::IsWindow(hWnd))
+		::PostMessage(hWnd, WM_USER_GPU_HW, bHas ? 1 : 0, 0);
+	return 0;
+}
+
 CPageTrain::CPageTrain(CWnd* pParent /*=nullptr*/)
 	: CDialogEx(IDD_PAGE_TRAIN, pParent)
 	, m_ptArr(ProjectWeights())
@@ -224,6 +331,7 @@ BEGIN_MESSAGE_MAP(CPageTrain, CDialogEx)
 	ON_MESSAGE(WM_USER_RECVLOG, &CPageTrain::OnRecvLog)
 	ON_MESSAGE(WM_USER_PROC_EXIT, &CPageTrain::OnProcExit)
 	ON_MESSAGE(WM_USER_GPU_PROBE, &CPageTrain::OnGpuProbeDone)
+	ON_MESSAGE(WM_USER_GPU_HW, &CPageTrain::OnGpuHwProbeDone)
 	ON_WM_HELPINFO()
 	ON_WM_CTLCOLOR()
 	ON_CBN_SELCHANGE(IDC_COMBO_EXPORT_FMT2, &CPageTrain::OnCbnSelchangeComboExportFmt2)
@@ -264,6 +372,11 @@ BOOL CPageTrain::OnInitDialog()
 		AfxBeginThread(GpuProbeThreadProc, GetSafeHwnd(),
 			THREAD_PRIORITY_BELOW_NORMAL, 0, 0, NULL);
 	}
+
+	// 硬件检测完成前先禁用 GPU 包拉取
+	GetDlgItem(IDC_BTN_PULL_GPU)->EnableWindow(FALSE);
+	AfxBeginThread(GpuHwProbeThreadProc, GetSafeHwnd(),
+		THREAD_PRIORITY_BELOW_NORMAL, 0, 0, NULL);
 
 	SetStatus(_T("就绪"));
 	CheckEnvReady();
@@ -1325,7 +1438,8 @@ void CPageTrain::SetRunning(bool bRunning)
 	GetDlgItem(IDC_BTN_TRAIN_START)->EnableWindow((bRunning || !bEnvReady) ? FALSE : TRUE);
 	GetDlgItem(IDC_BTN_TRAIN_STOP)->EnableWindow(bRunning ? TRUE : FALSE);
 	GetDlgItem(IDC_BTN_PULL_CPU)->EnableWindow(bRunning ? FALSE : TRUE);
-	GetDlgItem(IDC_BTN_PULL_GPU)->EnableWindow(bRunning ? FALSE : TRUE);
+	bool bGpuPull = (!bRunning && m_bGpuHwChecked && m_bHasGpuHw);
+	GetDlgItem(IDC_BTN_PULL_GPU)->EnableWindow(bGpuPull ? TRUE : FALSE);
 	GetDlgItem(IDC_BTN_EXPORT)->EnableWindow(bRunning ? FALSE : TRUE);
 	GetDlgItem(IDC_COMBO_EXPORT_FMT)->EnableWindow(bRunning ? FALSE : TRUE);
 	GetDlgItem(IDC_COMBO_WEIGHTS_TRAIN)->EnableWindow(bRunning ? FALSE : TRUE);
@@ -1424,6 +1538,21 @@ LRESULT CPageTrain::OnGpuProbeDone(WPARAM /*wParam*/, LPARAM /*lParam*/)
 	}
 	AppendLog(strLog);
 	CheckEnvReady();
+	return 0;
+}
+
+LRESULT CPageTrain::OnGpuHwProbeDone(WPARAM wParam, LPARAM /*lParam*/)
+{
+	m_bGpuHwChecked = true;
+	m_bHasGpuHw = (wParam != 0);
+
+	CWnd* pBtn = GetDlgItem(IDC_BTN_PULL_GPU);
+	if (pBtn != NULL)
+		pBtn->EnableWindow((m_bHasGpuHw && !m_capture.IsRunning() && !m_bPulling) ? TRUE : FALSE);
+
+	if (!m_bHasGpuHw)
+		AppendLog(_T("==== 未检测到 NVIDIA 显卡，已禁用“拉取GPU包” ====\r\n"));
+
 	return 0;
 }
 
