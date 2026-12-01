@@ -37,6 +37,7 @@ YOLO/
   PageDll/                  页面与 exe 的桥接层
   scripts/                  自写 Python 脚本源码（绿色包 scripts 的源文件）
   Update-YOLO_CPU.bat       绿色运行包拉取脚本，见 4.2
+  Update-YOLO_GPU.bat       GPU 增强包拉取脚本（按显卡自动选 CUDA），见 4.2
   c++/
     include/                ncnn、OpenCV 头文件（已随仓库提供）
     lib/x64/                需自行放入 ncnn.lib、opencv_world4140.lib
@@ -93,6 +94,20 @@ YOLO\Update-YOLO_CPU.bat --no-pause
 - 强制使用 `polars-lts-cpu`：polars 2.x 需要 AVX2/FMA，在老 CPU（如 Xeon E5 v1/v2）上训练会以“非法指令”崩溃。
 - 依赖已完整时再次运行会直接跳过环境安装，只做脚本同步与模型校验。
 
+**GPU 增强包（可选，需 NVIDIA 显卡）**
+
+双击 `YOLO/Update-YOLO_GPU.bat`，脚本先用 `nvidia-smi` 读取显卡型号、驱动版本和 compute capability，再自动选择匹配的 PyTorch CUDA 构建：
+
+| 显卡 / 条件 | 优先 CUDA 构建（依次探测可用性） |
+| --- | --- |
+| Maxwell / Pascal（compute < 7，如 GTX 750 Ti） | cu126 → cu121 → cu118 |
+| Turing 及更新，驱动 ≥ 570 | cu128 → cu126 → cu121 → cu118 |
+| 驱动 < 525 | cu118 |
+
+- 安装后会校验 `torch.cuda.is_available()`、显卡架构是否在 wheel 的 `get_arch_list()` 中，并实际执行一次 CUDA 矩阵乘。
+- 需要强制指定版本时，先执行 `set GPU_CUDA_INDEX=cu118`，再运行脚本。
+- 其余行为与 CPU 包一致：同步 `scripts`、拉取 4 个模型、安装 Ultralytics 等依赖并替换为 `polars-lts-cpu`。
+
 **② 手动下载解压**
 
 将 zip 解压后，把 `YOLO_CPU`（及可选 `YOLO_GPU`）目录放到 `YOLO/x64/Release/tools/`，确保存在 `python/python.exe` 和 `scripts/train.py`。
@@ -107,7 +122,7 @@ YOLO\Update-YOLO_CPU.bat --no-pause
 2. 打开 `https://github.com/lingkongkey/YOLO/releases` → **Draft a new release**，新建标签（如 `env-v1`），把 `YOLO_CPU.zip` 作为资产上传并发布。
 3. 之后其他机器双击 `YOLO/Update-YOLO_CPU.bat`（或手动解压）即可自动部署，无需再填地址。
 
-GPU 包约 6.4 GB，超过 GitHub Release 单文件 2 GB 限制，需要分卷压缩或改用网盘 / OSS，并用 `-Url` 指定地址。
+GPU 包体积较大，直接用 `Update-YOLO_GPU.bat` 在现场按显卡生成即可，无需上传 Release。
 
 程序查找顺序为 `<exe>\tools\YOLO_CPU` → `<exe>\YOLO_CPU`，旧布局仍兼容。
 

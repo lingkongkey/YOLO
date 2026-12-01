@@ -1,23 +1,27 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
 title Update YOLO_CPU Python, scripts and models
+rem Place this file in the YOLO directory. Target is tools\YOLO_CPU.
+rem Modified for mainland-China network: GitHub proxy fallback, PyPI mirror, PyTorch mirror.
 
-rem Place this file in the YOLO directory. Target is x64\Release\tools\YOLO_CPU.
 set "SCRIPT_DIR=%~dp0"
-set "CPU_DIR=%SCRIPT_DIR%x64\Release\tools\YOLO_CPU"
+set "CPU_DIR=%SCRIPT_DIR%tools\YOLO_CPU"
 set "PYTHON_DIR=%CPU_DIR%\python"
 set "PYTHON_EXE=%PYTHON_DIR%\python.exe"
 set "PYTHON_VERSION=3.10.11"
-set "PYTHON_URL=https://www.python.org/ftp/python/3.10.11/python-3.10.11-embed-amd64.zip"
+set "PYTHON_URL=https://mirrors.huaweicloud.com/python/%PYTHON_VERSION%/python-%PYTHON_VERSION%-embed-amd64.zip"
 set "GET_PIP_URL=https://bootstrap.pypa.io/get-pip.py"
-set "PYTORCH_INDEX=https://download.pytorch.org/whl/cpu"
+set "PIP_INDEX=https://pypi.tuna.tsinghua.edu.cn/simple"
+set "PYTORCH_INDEX=https://mirrors.tuna.tsinghua.edu.cn/pytorch-wheels/cpu"
 set "REPO=lingkongkey/YOLO"
 set "BRANCH=main"
-set "MODEL_BASE=https://github.com/ultralytics/assets/releases/download/v8.3.0"
+rem GitHub release asset base, proxies are tried in order in :DownloadModel
+set "MODEL_BASE_1=https://gh-proxy.com/https://github.com/ultralytics/assets/releases/download/v8.3.0"
+set "MODEL_BASE_2=https://ghfast.top/https://github.com/ultralytics/assets/releases/download/v8.3.0"
+set "MODEL_BASE_3=https://ghproxy.net/https://github.com/ultralytics/assets/releases/download/v8.3.0"
 set "EXIT_CODE=0"
 
 pushd "%SCRIPT_DIR%"
-
 echo [DIR] %CPU_DIR%
 
 where curl.exe >nul 2>&1
@@ -26,7 +30,6 @@ if errorlevel 1 (
     set "EXIT_CODE=1"
     goto Finish
 )
-
 where tar.exe >nul 2>&1
 if errorlevel 1 (
     echo [ERROR] tar.exe was not found. Cannot extract the GitHub archive.
@@ -48,9 +51,8 @@ if errorlevel 1 (
 )
 
 echo [DOWNLOAD] %REPO% branch %BRANCH%
-curl.exe -fL --retry 3 --connect-timeout 30 -o "%ZIP_FILE%" "https://codeload.github.com/%REPO%/zip/refs/heads/%BRANCH%"
+call :DownloadSource
 if errorlevel 1 (
-    echo [ERROR] Failed to download the GitHub source archive.
     set "EXIT_CODE=1"
     goto Finish
 )
@@ -79,7 +81,6 @@ if errorlevel 8 (
     set "EXIT_CODE=1"
     goto Finish
 )
-
 if exist "%CPU_DIR%\scripts\__pycache__" rd /s /q "%CPU_DIR%\scripts\__pycache__"
 
 rem The repository contains scripts only. All model weights come from Ultralytics.
@@ -107,6 +108,7 @@ echo [OK] Python, scripts and models are up to date in:
 echo      %CPU_DIR%
 goto Finish
 
+
 :SetupPython
 rem Fast path: imports work AND the legacy-CPU polars build is installed
 if exist "%PYTHON_EXE%" (
@@ -129,20 +131,21 @@ set "GET_PIP=%WORK_DIR%\get-pip.py"
 if exist "%PYTHON_EXE%" goto InstallDeps
 
 echo [SETUP] Python %PYTHON_VERSION% runtime
-
 powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference='Stop'; [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12; Invoke-WebRequest -Uri $env:PYTHON_URL -OutFile $env:PYTHON_ZIP -UseBasicParsing -TimeoutSec 300"
 if errorlevel 1 (
-    echo [ERROR] Failed to download the official Python runtime.
-    exit /b 1
+    echo [WARN] Huawei mirror failed, falling back to official python.org
+    curl.exe -fL --retry 3 --connect-timeout 30 -o "%PYTHON_ZIP%" "https://www.python.org/ftp/python/%PYTHON_VERSION%/python-%PYTHON_VERSION%-embed-amd64.zip"
+    if errorlevel 1 (
+        echo [ERROR] Failed to download the official Python runtime.
+        exit /b 1
+    )
 )
-
 if not exist "%PYTHON_DIR%" mkdir "%PYTHON_DIR%"
 tar.exe -xf "%PYTHON_ZIP%" -C "%PYTHON_DIR%"
 if errorlevel 1 (
     echo [ERROR] Failed to extract the Python runtime.
     exit /b 1
 )
-
 (
     echo python310.zip
     echo .
@@ -166,11 +169,19 @@ if errorlevel 1 (
     )
 )
 
+rem Point pip at a mainland mirror for all subsequent packages
+"%PYTHON_EXE%" -m pip config set global.index-url "%PIP_INDEX%"
+"%PYTHON_EXE%" -m pip config set global.trusted-host pypi.tuna.tsinghua.edu.cn
+
 echo [SETUP] Installing CPU PyTorch
 "%PYTHON_EXE%" -m pip install --disable-pip-version-check --only-binary=:all: torch torchvision --index-url "%PYTORCH_INDEX%"
 if errorlevel 1 (
-    echo [ERROR] Failed to install CPU PyTorch.
-    exit /b 1
+    echo [WARN] Tsinghua pytorch mirror failed, falling back to official PyTorch CPU index
+    "%PYTHON_EXE%" -m pip install --disable-pip-version-check --only-binary=:all: torch torchvision --index-url "https://download.pytorch.org/whl/cpu"
+    if errorlevel 1 (
+        echo [ERROR] Failed to install CPU PyTorch.
+        exit /b 1
+    )
 )
 
 echo [SETUP] Installing YOLO runtime dependencies
@@ -197,25 +208,52 @@ if errorlevel 1 (
 )
 exit /b 0
 
+
+:DownloadSource
+rem Try proxies in order, then direct codeload as last resort.
+set "SRC_URL_1=https://gh-proxy.com/https://codeload.github.com/%REPO%/zip/refs/heads/%BRANCH%"
+set "SRC_URL_2=https://ghfast.top/https://codeload.github.com/%REPO%/zip/refs/heads/%BRANCH%"
+set "SRC_URL_3=https://ghproxy.net/https://codeload.github.com/%REPO%/zip/refs/heads/%BRANCH%"
+set "SRC_URL_4=https://codeload.github.com/%REPO%/zip/refs/heads/%BRANCH%"
+
+call :TrySource "%SRC_URL_1%" && exit /b 0
+call :TrySource "%SRC_URL_2%" && exit /b 0
+call :TrySource "%SRC_URL_3%" && exit /b 0
+call :TrySource "%SRC_URL_4%" && exit /b 0
+exit /b 1
+
+:TrySource
+curl.exe -fL --retry 2 --connect-timeout 20 -o "%ZIP_FILE%" "%~1"
+if errorlevel 1 exit /b 1
+rem Reject empty / truncated archives
+for %%F in ("%ZIP_FILE%") do if %%~zF LSS 10000 exit /b 1
+exit /b 0
+
+
 :DownloadModel
-if exist "%CPU_DIR%\models\%~1" (
+set "MODEL_FILE=%CPU_DIR%\models\%~1"
+if exist "%MODEL_FILE%" (
     echo [SKIP] models\%~1 already exists
     exit /b 0
 )
-
 echo [DOWNLOAD] models\%~1
-curl.exe -fL -C - --retry 5 --retry-delay 2 --connect-timeout 60 -o "%CPU_DIR%\models\%~1.download" "%MODEL_BASE%/%~1"
-if errorlevel 1 (
-    echo [ERROR] Failed to download %~1. The .download file is kept for resuming.
-    exit /b 1
-)
+call :TryModel "%MODEL_BASE_1%" "%~1" && exit /b 0
+call :TryModel "%MODEL_BASE_2%" "%~1" && exit /b 0
+call :TryModel "%MODEL_BASE_3%" "%~1" && exit /b 1
+exit /b 1
 
-move /y "%CPU_DIR%\models\%~1.download" "%CPU_DIR%\models\%~1" >nul
-if errorlevel 1 (
-    echo [ERROR] Failed to save models\%~1.
-    exit /b 1
-)
+:TryModel
+set "M_URL=%~1/%~2"
+set "M_TMP=%CPU_DIR%\models\%~2.download"
+if exist "%M_TMP%" del /q "%M_TMP%"
+curl.exe -fL -C - --retry 3 --retry-delay 2 --connect-timeout 30 -o "%M_TMP%" "%M_URL%"
+if errorlevel 1 exit /b 1
+rem Smallest weight yolov8n.pt is ~6.2 MB; reject anything under 1 MB as a broken download
+for %%F in ("%M_TMP%") do if %%~zF LSS 1000000 exit /b 1
+move /y "%M_TMP%" "%MODEL_FILE%" >nul
+if errorlevel 1 exit /b 1
 exit /b 0
+
 
 :Finish
 if defined WORK_DIR if exist "%WORK_DIR%" rd /s /q "%WORK_DIR%"
