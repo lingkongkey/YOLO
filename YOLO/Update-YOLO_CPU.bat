@@ -108,17 +108,27 @@ echo      %CPU_DIR%
 goto Finish
 
 :SetupPython
+rem Fast path: imports work AND the legacy-CPU polars build is installed
 if exist "%PYTHON_EXE%" (
     "%PYTHON_EXE%" -c "import torch, torchvision, ultralytics, cv2, numpy, mss, onnx, onnxsim, ncnn, pnnx" >nul 2>&1
     if not errorlevel 1 (
-        echo [SKIP] Python environment is already complete
-        exit /b 0
+        "%PYTHON_EXE%" -m pip show polars-lts-cpu >nul 2>&1
+        if not errorlevel 1 (
+            "%PYTHON_EXE%" -m pip show polars >nul 2>&1
+            if errorlevel 1 (
+                echo [SKIP] Python environment is already complete
+                exit /b 0
+            )
+        )
     )
 )
 
-echo [SETUP] Python %PYTHON_VERSION% and CPU dependencies
 set "PYTHON_ZIP=%WORK_DIR%\python-embed.zip"
 set "GET_PIP=%WORK_DIR%\get-pip.py"
+
+if exist "%PYTHON_EXE%" goto InstallDeps
+
+echo [SETUP] Python %PYTHON_VERSION% runtime
 
 powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference='Stop'; [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12; Invoke-WebRequest -Uri $env:PYTHON_URL -OutFile $env:PYTHON_ZIP -UseBasicParsing -TimeoutSec 300"
 if errorlevel 1 (
@@ -141,16 +151,19 @@ if errorlevel 1 (
 ) > "%PYTHON_DIR%\python310._pth"
 if not exist "%PYTHON_DIR%\Lib\site-packages" mkdir "%PYTHON_DIR%\Lib\site-packages"
 
-curl.exe -fL --retry 5 --retry-delay 2 --connect-timeout 60 -o "%GET_PIP%" "%GET_PIP_URL%"
+:InstallDeps
+"%PYTHON_EXE%" -m pip --version >nul 2>&1
 if errorlevel 1 (
-    echo [ERROR] Failed to download get-pip.py.
-    exit /b 1
-)
-
-"%PYTHON_EXE%" "%GET_PIP%" --no-warn-script-location
-if errorlevel 1 (
-    echo [ERROR] Failed to install pip.
-    exit /b 1
+    curl.exe -fL --retry 5 --retry-delay 2 --connect-timeout 60 -o "%GET_PIP%" "%GET_PIP_URL%"
+    if errorlevel 1 (
+        echo [ERROR] Failed to download get-pip.py.
+        exit /b 1
+    )
+    "%PYTHON_EXE%" "%GET_PIP%" --no-warn-script-location
+    if errorlevel 1 (
+        echo [ERROR] Failed to install pip.
+        exit /b 1
+    )
 )
 
 echo [SETUP] Installing CPU PyTorch
@@ -167,7 +180,9 @@ if errorlevel 1 (
     exit /b 1
 )
 
-rem Polars 2.x requires AVX2/FMA; replace with the LTS-CPU build for older machines
+rem polars 2.x needs AVX2/FMA and crashes on older CPUs (e.g. Xeon E5 v1/v2).
+rem ultralytics uses polars when reading results.csv, so always use polars-lts-cpu.
+echo [SETUP] Replacing polars with polars-lts-cpu
 "%PYTHON_EXE%" -m pip uninstall -y polars polars-runtime-32 polars-runtime-64 >nul 2>&1
 "%PYTHON_EXE%" -m pip install --disable-pip-version-check --only-binary=:all: polars-lts-cpu
 if errorlevel 1 (
@@ -175,7 +190,7 @@ if errorlevel 1 (
     exit /b 1
 )
 
-"%PYTHON_EXE%" -c "import torch, torchvision, ultralytics, cv2, numpy, mss, onnx, onnxsim, ncnn, pnnx; print('Python runtime verified; torch=' + torch.__version__ + ', ultralytics=' + ultralytics.__version__)"
+"%PYTHON_EXE%" -c "import torch, torchvision, ultralytics, cv2, numpy, mss, onnx, onnxsim, ncnn, pnnx; import polars as pl; pl.read_csv(b'epoch,loss\n1,0.5\n', infer_schema_length=None); print('Python runtime verified; torch=' + torch.__version__ + ', ultralytics=' + ultralytics.__version__ + ', polars=' + pl.__version__)"
 if errorlevel 1 (
     echo [ERROR] Python dependency verification failed.
     exit /b 1

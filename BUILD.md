@@ -36,7 +36,7 @@ YOLO/
   page_test/                验证页面 DLL
   PageDll/                  页面与 exe 的桥接层
   scripts/                  自写 Python 脚本源码（绿色包 scripts 的源文件）
-  Get-GreenEnv.ps1          绿色运行包拉取脚本，见 4.2
+  Update-YOLO_CPU.bat       绿色运行包拉取脚本，见 4.2
   c++/
     include/                ncnn、OpenCV 头文件（已随仓库提供）
     lib/x64/                需自行放入 ncnn.lib、opencv_world4140.lib
@@ -80,31 +80,18 @@ YOLO/x64/Release/tools/YOLO_GPU/     GPU 训练环境（可选）
 
 **① 脚本自动拉取（推荐）**
 
-仓库提供 `YOLO/Get-GreenEnv.ps1`，自动下载、解压并校验，PowerShell 5.1 直接运行：
+仓库提供 `YOLO/Update-YOLO_CPU.bat`，双击运行即可自动完成：
 
-```powershell
-# Release 已上传 YOLO_CPU.zip 时，自动从 lingkongkey/YOLO 最新 Release 解析地址并下载
-.\YOLO\Get-GreenEnv.ps1 -Package CPU
-
-# 也可以显式指定下载地址
-.\YOLO\Get-GreenEnv.ps1 -Package CPU -Url "https://你的下载地址/YOLO_CPU.zip"
-
-# GPU 包（可选，仅 GPU 训练需要）
-.\YOLO\Get-GreenEnv.ps1 -Package GPU -Url "https://你的下载地址/YOLO_GPU.zip"
-
-# 已提前下载好 zip 时，直接解压部署
-.\YOLO\Get-GreenEnv.ps1 -Package CPU -ArchivePath "D:\download\YOLO_CPU.zip"
-
-# 只从 GitHub 仓库更新自写 Python 脚本，不下载第三方环境
-.\YOLO\Get-GreenEnv.ps1 -SyncScripts
+```bat
+:: 双击运行；加 --no-pause 可在脚本中无交互执行
+YOLO\Update-YOLO_CPU.bat --no-pause
 ```
 
-- `-SyncScripts` 会从 `lingkongkey/YOLO` 的 `main` 分支拉取 `YOLO/scripts` 下全部 `.py`，覆盖到 `tools/YOLO_CPU/scripts` 并清理 `__pycache__`；fork 后可用 `-Repo`、` -Branch` 改来源。
-
-- 下载使用 curl 断点续传，中断后重复执行同一命令即可继续。
-- 目标目录已存在有效绿色包时会跳过，加 `-Force` 可强制重新部署。
-- 未指定 `-Url` 时，脚本自动查询 `lingkongkey/YOLO` 最新 Release 中名为 `YOLO_CPU.zip` / `YOLO_GPU.zip` 的资产并下载；也可以在脚本内 `$Packages['CPU'].Url` / `$Packages['GPU'].Url` 写死默认地址。
-- 压缩包结构两种均可：顶层为 `YOLO_CPU/` 目录，或根目录直接是 `python/`、`scripts/`、`models/`。
+- 从 `lingkongkey/YOLO` 的 `main` 分支同步 `YOLO/scripts` 到 `tools/YOLO_CPU/scripts`，并清理 `__pycache__`。
+- 从 Ultralytics 官方地址补齐 `models/` 下 `yolo11n.pt`、`yolo11s.pt`、`yolov8n.pt`、`yolov8s.pt`，支持断点续传。
+- 下载官方 Python 3.10.11 嵌入式运行时，安装 CPU 版 PyTorch、Ultralytics、OpenCV、ONNX、NCNN、PNNX 等依赖。
+- 强制使用 `polars-lts-cpu`：polars 2.x 需要 AVX2/FMA，在老 CPU（如 Xeon E5 v1/v2）上训练会以“非法指令”崩溃。
+- 依赖已完整时再次运行会直接跳过环境安装，只做脚本同步与模型校验。
 
 **② 手动下载解压**
 
@@ -118,7 +105,7 @@ YOLO/x64/Release/tools/YOLO_GPU/     GPU 训练环境（可选）
 
 1. 把 `YOLO_CPU` 整个目录压缩为 `YOLO_CPU.zip`（右键 → 发送到 → 压缩文件夹，或 `Compress-Archive`）。
 2. 打开 `https://github.com/lingkongkey/YOLO/releases` → **Draft a new release**，新建标签（如 `env-v1`），把 `YOLO_CPU.zip` 作为资产上传并发布。
-3. 之后其他机器执行 `.\YOLO\Get-GreenEnv.ps1 -Package CPU` 即可自动拉取，无需再填地址。
+3. 之后其他机器双击 `YOLO/Update-YOLO_CPU.bat`（或手动解压）即可自动部署，无需再填地址。
 
 GPU 包约 6.4 GB，超过 GitHub Release 单文件 2 GB 限制，需要分卷压缩或改用网盘 / OSS，并用 `-Url` 指定地址。
 
