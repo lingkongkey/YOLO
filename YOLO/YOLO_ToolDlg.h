@@ -68,6 +68,9 @@ private:
 	bool           m_bExiting;
 
 public:
+	// 下载完成后由关于对话框调用：启动新实例并退出当前进程
+	void RestartApplication();
+
 	afx_msg BOOL OnHelpInfo(HELPINFO* pHelpInfo);
 	afx_msg void OnClose();
 	afx_msg void OnMenuCapture();
@@ -76,5 +79,6 @@ public:
 	afx_msg void OnMenuTest();
 	afx_msg void OnUpdatePageMenu(CCmdUI* pCmdUI);
 	afx_msg void OnAppAbout();
+	afx_msg void OnCheckUpdate();
 	afx_msg void OnMenuExit();
 };

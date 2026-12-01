@@ -1,6 +1,7 @@
 // Microsoft Visual C++ generated resource script.
 //
 #include "resource.h"
+#include "Version.h"
 
 #define APSTUDIO_READONLY_SYMBOLS
 /////////////////////////////////////////////////////////////////////////////
@@ -39,6 +40,7 @@ BEGIN
     MENUITEM "&测试",                         IDM_TEST
     POPUP "&帮助"
     BEGIN
+        MENUITEM "&检查更新",                         ID_HELP_CHECK_UPDATE
         MENUITEM "&关于 YOLO综合工具",                ID_APP_ABOUT
     END
 END
@@ -97,17 +99,21 @@ FONT 9, "微软雅黑", 400, 0, 0x86
 BEGIN
 END
 
-IDD_ABOUTBOX DIALOGEX 0, 0, 240, 112
+IDD_ABOUTBOX DIALOGEX 0, 0, 340, 300
 STYLE DS_SETFONT | DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
 CAPTION "关于 YOLO 综合工具"
 FONT 9, "微软雅黑", 400, 0, 0x86
 BEGIN
-    ICON            IDR_MAINFRAME,-1,16,16,20,20
-    LTEXT           "YOLO 综合工具",-1,52,18,170,12
-    LTEXT           "版本 1.0.0.0",-1,52,34,170,10
-    LTEXT           "截图 / 标注 / 训练 / 测试",-1,52,50,170,10
-    LTEXT           "Copyright (C) 2026",-1,52,64,170,10
-    DEFPUSHBUTTON   "确定",IDOK,90,84,60,18
+    ICON            IDR_MAINFRAME,-1,14,14,20,20
+    LTEXT           "YOLO 综合工具",IDC_STATIC_TITLE,42,14,200,12
+    LTEXT           "本机版本：",-1,42,34,50,10
+    EDITTEXT        IDC_STATIC_LOCAL_VER,96,32,230,58,ES_MULTILINE | ES_READONLY | WS_VSCROLL | NOT WS_BORDER
+    LTEXT           "",IDC_STATIC_ABOUT_STATUS,14,96,312,12
+    LTEXT           "更新说明：",-1,14,114,50,10
+    EDITTEXT        IDC_EDIT_UPDATE_NOTES,14,126,312,116,ES_MULTILINE | ES_READONLY | WS_VSCROLL
+    PUSHBUTTON      "检查更新",IDC_BTN_CHECK_UPDATE,14,252,64,20
+    PUSHBUTTON      "立即更新",IDC_BTN_DO_UPDATE,84,252,64,20
+    DEFPUSHBUTTON   "关闭",IDOK,262,252,64,20
 END
 
 IDD_CLOSE_CHOICE DIALOGEX 0, 0, 240, 116
@@ -130,8 +136,8 @@ END
 //
 
 VS_VERSION_INFO VERSIONINFO
- FILEVERSION 1,0,0,0
- PRODUCTVERSION 1,0,0,0
+ FILEVERSION YOLO_VERSION_COMMA
+ PRODUCTVERSION YOLO_VERSION_COMMA
  FILEFLAGSMASK 0x3fL
 #ifdef _DEBUG
  FILEFLAGS 0x1L
@@ -148,11 +154,11 @@ BEGIN
         BEGIN
             VALUE "CompanyName", "lwsoft"
             VALUE "FileDescription", "YOLO 综合工具"
-            VALUE "FileVersion", "1.0.0.0"
+            VALUE "FileVersion", YOLO_VERSION_STRING
             VALUE "InternalName", "YOLO综合工具.exe"
             VALUE "OriginalFilename", "YOLO综合工具.exe"
             VALUE "ProductName", "YOLO 综合工具"
-            VALUE "ProductVersion", "1.0.0.0"
+            VALUE "ProductVersion", YOLO_VERSION_STRING
         END
     END
     BLOCK "VarFileInfo"

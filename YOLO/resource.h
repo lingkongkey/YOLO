@@ -127,18 +127,25 @@
 #define IDC_CHK_ANN_GPU                 1206
 #define IDC_BTN_PULL_CPU                1207
 #define IDC_BTN_PULL_GPU                1208
+#define IDC_STATIC_TITLE                1210
+#define IDC_STATIC_LOCAL_VER            1211
+#define IDC_STATIC_ABOUT_STATUS         1212
+#define IDC_EDIT_UPDATE_NOTES           1213
+#define IDC_BTN_CHECK_UPDATE            1214
+#define IDC_BTN_DO_UPDATE               1215
 #define IDM_CAPTURE                     40001
 #define IDM_ANNOTATE                    40002
 #define IDM_TRAIN                       40003
 #define IDM_TEST                        40004
+#define ID_HELP_CHECK_UPDATE            40005
 
 // Next default values for new objects
 //
 #ifdef APSTUDIO_INVOKED
 #ifndef APSTUDIO_READONLY_SYMBOLS
 #define _APS_NEXT_RESOURCE_VALUE        209
-#define _APS_NEXT_COMMAND_VALUE         40005
-#define _APS_NEXT_CONTROL_VALUE         1209
+#define _APS_NEXT_COMMAND_VALUE         40006
+#define _APS_NEXT_CONTROL_VALUE         1216
 #define _APS_NEXT_SYMED_VALUE           101
 #endif
 #endif

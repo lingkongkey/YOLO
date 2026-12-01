@@ -5,6 +5,7 @@
 #include "YOLO_ToolDlg.h"
 #include "UiUtil.h"
 #include "AppConfig.h"
+#include "UpdateChecker.h"
 #include "afxdialogex.h"
 
 #ifdef _DEBUG
@@ -19,8 +20,10 @@
 class CAboutDlg : public CDialogEx
 {
 public:
-	CAboutDlg()
-		: CDialogEx(IDD_ABOUTBOX)
+	CAboutDlg(CYOLOToolDlg* pParent = nullptr)
+		: CDialogEx(IDD_ABOUTBOX, pParent)
+		, m_pParent(pParent)
+		, m_bPromptedRestart(false)
 	{
 	}
 
@@ -32,10 +35,139 @@ protected:
 		CDialogEx::DoDataExchange(pDX);
 	}
 
+	virtual BOOL OnInitDialog()
+	{
+		CDialogEx::OnInitDialog();
+
+		CUpdateChecker& checker = CUpdateChecker::Instance();
+		if (checker.GetState() == CUpdateChecker::Idle)
+			checker.StartCheck();
+
+		RefreshUi();
+		SetTimer(1, 400, nullptr);
+		return TRUE;
+	}
+
+	void RefreshUi()
+	{
+		CUpdateChecker& checker = CUpdateChecker::Instance();
+
+		CString strLocal;
+		strLocal.Format(L"主程序：%s\r\n", (LPCWSTR)CUpdateChecker::GetExeVersion());
+		std::vector<CUpdateChecker::DllInfo> vecDlls = checker.GetDlls();
+		for (size_t i = 0; i < vecDlls.size(); ++i)
+		{
+			CString strLine;
+			strLine.Format(L"%s：%s\r\n", (LPCWSTR)vecDlls[i].name,
+				vecDlls[i].localVersion.IsEmpty() ? L"未安装" : (LPCWSTR)vecDlls[i].localVersion);
+			strLocal += strLine;
+		}
+		SetDlgItemText(IDC_STATIC_LOCAL_VER, strLocal);
+
+		CString strStatus;
+		CUpdateChecker::State state = checker.GetState();
+		switch (state)
+		{
+		case CUpdateChecker::Idle:
+			strStatus = L"尚未检查更新";
+			break;
+		case CUpdateChecker::Checking:
+			strStatus = L"正在检查更新...";
+			break;
+		case CUpdateChecker::CheckFailed:
+			strStatus.Format(L"检查更新失败：%s", (LPCWSTR)checker.GetError());
+			break;
+		case CUpdateChecker::CheckDone:
+			if (checker.HasUpdate())
+			{
+				strStatus.Format(L"发现新版本 %s（%s），共 %d 个模块可更新",
+					(LPCWSTR)checker.GetLatestVersion(),
+					(LPCWSTR)checker.GetReleaseDate(),
+					checker.GetCompatibleUpdateCount());
+			}
+			else
+			{
+				strStatus = L"已是最新版本";
+			}
+			break;
+		case CUpdateChecker::Downloading:
+			strStatus = L"正在下载更新...";
+			break;
+		case CUpdateChecker::DownloadDone:
+			strStatus = L"更新已下载，重启程序后生效";
+			break;
+		case CUpdateChecker::DownloadFailed:
+			strStatus.Format(L"下载失败：%s", (LPCWSTR)checker.GetError());
+			break;
+		}
+		SetDlgItemText(IDC_STATIC_ABOUT_STATUS, strStatus);
+
+		CString strNotes;
+		std::vector<CString> vecNotes = checker.GetNotes();
+		for (size_t i = 0; i < vecNotes.size(); ++i)
+			strNotes += vecNotes[i] + L"\r\n";
+		SetDlgItemText(IDC_EDIT_UPDATE_NOTES, strNotes);
+
+		CWnd* pCheck = GetDlgItem(IDC_BTN_CHECK_UPDATE);
+		if (pCheck != nullptr)
+			pCheck->EnableWindow(state != CUpdateChecker::Checking
+				&& state != CUpdateChecker::Downloading);
+
+		CWnd* pUpdate = GetDlgItem(IDC_BTN_DO_UPDATE);
+		if (pUpdate != nullptr)
+			pUpdate->EnableWindow(state == CUpdateChecker::CheckDone && checker.HasUpdate());
+
+		if (state == CUpdateChecker::DownloadDone && !m_bPromptedRestart)
+		{
+			m_bPromptedRestart = true;
+			KillTimer(1);
+			if (AfxMessageBox(L"更新已下载完成，是否立即重启程序以完成更新？",
+				MB_YESNO | MB_ICONQUESTION) == IDYES)
+			{
+				if (m_pParent != nullptr)
+					m_pParent->RestartApplication();
+				EndDialog(IDOK);
+			}
+		}
+		else if (state == CUpdateChecker::CheckDone
+			|| state == CUpdateChecker::CheckFailed
+			|| state == CUpdateChecker::DownloadFailed)
+		{
+			KillTimer(1);
+		}
+	}
+
+	afx_msg void OnTimer(UINT_PTR nIDEvent)
+	{
+		if (nIDEvent == 1)
+			RefreshUi();
+		CDialogEx::OnTimer(nIDEvent);
+	}
+
+	afx_msg void OnBnClickedCheck()
+	{
+		CUpdateChecker::Instance().StartCheck();
+		RefreshUi();
+		SetTimer(1, 400, nullptr);
+	}
+
+	afx_msg void OnBnClickedUpdate()
+	{
+		CUpdateChecker::Instance().StartDownload();
+		RefreshUi();
+		SetTimer(1, 400, nullptr);
+	}
+
+	CYOLOToolDlg* m_pParent;
+	bool           m_bPromptedRestart;
+
 	DECLARE_MESSAGE_MAP()
 };
 
 BEGIN_MESSAGE_MAP(CAboutDlg, CDialogEx)
+	ON_WM_TIMER()
+	ON_BN_CLICKED(IDC_BTN_CHECK_UPDATE, &CAboutDlg::OnBnClickedCheck)
+	ON_BN_CLICKED(IDC_BTN_DO_UPDATE, &CAboutDlg::OnBnClickedUpdate)
 END_MESSAGE_MAP()
 
 class CCloseChoiceDlg : public CDialogEx
@@ -116,6 +248,7 @@ BEGIN_MESSAGE_MAP(CYOLOToolDlg, CDialogEx)
 	ON_COMMAND(IDM_TEST, &CYOLOToolDlg::OnMenuTest)
 	ON_UPDATE_COMMAND_UI_RANGE(IDM_CAPTURE, IDM_TEST, &CYOLOToolDlg::OnUpdatePageMenu)
 	ON_COMMAND(ID_APP_ABOUT, &CYOLOToolDlg::OnAppAbout)
+	ON_COMMAND(ID_HELP_CHECK_UPDATE, &CYOLOToolDlg::OnCheckUpdate)
 	ON_COMMAND(ID_APP_EXIT, &CYOLOToolDlg::OnMenuExit)
 END_MESSAGE_MAP()
 
@@ -146,8 +279,29 @@ void CYOLOToolDlg::OnUpdatePageMenu(CCmdUI* pCmdUI)
 
 void CYOLOToolDlg::OnAppAbout()
 {
-	CAboutDlg dlg;
+	CAboutDlg dlg(this);
 	dlg.DoModal();
+}
+
+void CYOLOToolDlg::OnCheckUpdate()
+{
+	CUpdateChecker::Instance().StartCheck();
+	CAboutDlg dlg(this);
+	dlg.DoModal();
+}
+
+void CYOLOToolDlg::RestartApplication()
+{
+	wchar_t szExePath[MAX_PATH] = { 0 };
+	::GetModuleFileNameW(nullptr, szExePath, MAX_PATH);
+
+	// 延迟两秒再启动，确保当前进程完全退出、页面 DLL 已释放
+	CString strCmd;
+	strCmd.Format(L"/c ping 127.0.0.1 -n 3 > nul & start \"\" \"%s\"", szExePath);
+	::ShellExecuteW(nullptr, L"open", L"cmd.exe", strCmd, nullptr, SW_HIDE);
+
+	m_bExiting = true;
+	PostMessage(WM_CLOSE);
 }
 
 void CYOLOToolDlg::OnMenuExit()
@@ -226,12 +380,16 @@ BOOL CYOLOToolDlg::OnInitDialog()
 
 	SetIcon(m_hIcon, FALSE);
 
+	::CUpdateChecker::ApplyPendingUpdates();
+
 	LoadPages();
 	LayoutPages();
 
 	ShowPage(0);
 
 	InitTrayIcon();
+
+	CUpdateChecker::Instance().StartCheck();
 
 	return TRUE;
 }

@@ -178,6 +178,7 @@
     <ClCompile Include="HostApi.cpp" />
     <ClCompile Include="MyIniPuls.cpp" />
     <ClCompile Include="pch.cpp" />
+    <ClCompile Include="UpdateChecker.cpp" />
     <ClCompile Include="YOLO.cpp" />
     <ClCompile Include="YOLO_ToolDlg.cpp" />
   </ItemGroup>
@@ -189,6 +190,8 @@
     <ClInclude Include="MyIniPuls.h" />
     <ClInclude Include="pch.h" />
     <ClInclude Include="Resource.h" />
+    <ClInclude Include="UpdateChecker.h" />
+    <ClInclude Include="Version.h" />
     <ClInclude Include="YOLO_Tool.h" />
     <ClInclude Include="YOLO_ToolDlg.h" />
   </ItemGroup>

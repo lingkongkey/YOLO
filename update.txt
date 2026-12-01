@@ -1,0 +1,24 @@
+# YOLO 综合工具 - 页面模块更新清单
+#
+# 发布新版本步骤：
+#   1. 修改 YOLO/Version.h 中的版本号并重新编译
+#   2. 把 x64\Release\tools 下的四个 DLL 上传到 GitHub Release
+#   3. 更新下面的 latest / date / notes 和每个 dll 的版本、host_api、url、sha256
+#
+# 字段说明：
+#   latest  最新页面模块版本号
+#   date    发布日期
+#   notes   更新说明，多条用 | 分隔
+#   dll     名称|版本|host_api|下载地址|sha256
+#
+# host_api 不能大于程序 HostApi.h 中的 HOST_API_VERSION，否则客户端会跳过该模块。
+# sha256 用于校验下载文件，暂不校验时填 -。
+
+latest=1.0.1.0
+date=2026-12-01
+notes=新增页面 DLL 在线更新与关于对话框更新信息展示
+
+dll=capture.dll|1.0.1.0|2|https://github.com/lingkongkey/YOLO/releases/download/v1.0.1/capture.dll|-
+dll=page_annotate.dll|1.0.1.0|2|https://github.com/lingkongkey/YOLO/releases/download/v1.0.1/page_annotate.dll|-
+dll=page_train.dll|1.0.1.0|2|https://github.com/lingkongkey/YOLO/releases/download/v1.0.1/page_train.dll|-
+dll=page_test.dll|1.0.1.0|2|https://github.com/lingkongkey/YOLO/releases/download/v1.0.1/page_test.dll|-
