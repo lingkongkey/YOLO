@@ -22,7 +22,7 @@
 #undef max
 #endif
 
-#include "net.h"
+#include <net.h>
 #include <opencv2/opencv.hpp>
 
 #include <algorithm>
